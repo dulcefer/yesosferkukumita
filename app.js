@@ -853,6 +853,11 @@ function cargarDesdeGoogleSheets() {
             var velas = resultado[1];
             var productos = csvAProductosYesos(filas);
 
+            // ORDEN INVERTIDO: lo más nuevo (las últimas filas de la hoja) se ve primero. La página 2 son los 30 productos
+            // de las filas más bajas de Google Sheets (de la última hacia arriba) y los primeros productos de la hoja
+            // quedan al final, en la última página. Cada producto conserva su fila real (p.fila) para editar o borrar.
+            productos.reverse();
+
             if (productos.length === 0) {
                 mostrarEstadoCarga('La hoja está vacía o no tiene el formato correcto.', true);
                 return;
