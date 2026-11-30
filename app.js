@@ -5429,10 +5429,12 @@ document.querySelectorAll('.card-dinamica').forEach(function(card) {
 
 
 // ===== PÍLDORAS (BIOGRAFÍA / OFERTAS / MÁS VENDIDOS) =====
-var _pillBtns   = { biografia:'pillBiografia', productos:'pillProductos', ofertas:'pillOfertas', masvendidos:'pillMasVendidos' };
+var _pillBtns   = { biografia:'pillBiografia', productos:'pillProductos', ofertas:'pillProductos', masvendidos:'pillProductos' };
 var _pillPanels = { biografia:'panelPillBiografia', productos:null, ofertas:'panelPillOfertas', masvendidos:'panelPillMasVendidos' };
 
-function activarPill(cual, esInicial) {
+function activarPill(cual) {
+    // «Biografía» ya no existe como pestaña (se quitó la barra Biografía/Catálogo): cualquier valor guardado antes se trata como el catálogo
+    if (cual === 'biografia') cual = 'productos';
     // Desactivar todos
     Object.values(_pillBtns).forEach(function(id) {
         var el = document.getElementById(id);
@@ -5451,16 +5453,23 @@ function activarPill(cual, esInicial) {
     var panelEl = panelId ? document.getElementById(panelId) : null;
     if (panelEl) panelEl.classList.add('activo');
 
-    // Mostrar/ocultar catálogo de productos
+    // El catálogo SIEMPRE se ve. Ofertas y Más Vendidos abren su carrusel arriba del catálogo (no lo reemplazan).
     var catalogo = document.getElementById('zona-catalogo');
-    if (catalogo) catalogo.style.display = (cual === 'biografia') ? 'none' : 'block';
+    if (catalogo) catalogo.style.display = 'block';
 
-    if (cual === 'productos' && !esInicial) {
-        setTimeout(function() {
-            if (catalogo) catalogo.scrollIntoView({ behavior: 'smooth', block: 'start' });
-        }, 80);
+    if (cual === 'productos') {
+        // Sin scroll automático al mostrar el panel de productos
     }
 }
+
+// Botones «Ofertas» y «Más Vendidos»: abren su carrusel arriba del catálogo y se desplaza hasta él; tocar el mismo botón otra vez lo cierra.
+function togglePanelPill(cual) {
+    var panel = document.getElementById(_pillPanels[cual]);
+    var abierto = !!(panel && panel.classList.contains('activo'));
+    activarPill(abierto ? 'productos' : cual);
+    if (!abierto && panel) setTimeout(function() { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 60);
+}
+
 
 // ===== PREFERENCIA DE PÁGINA DE INICIO =====
 function setPaginaInicio(cual) {
@@ -7685,3 +7694,39 @@ function _ajustarOffsetDrawer() {
 
 // Inicializar barra de cookies cuando el DOM esté listo
 document.addEventListener('DOMContentLoaded', _initBarraCookies);
+
+
+// ══════════════════════════════════════════════════════════════════
+// CATÁLOGO COMO EN VELAS: botón «Buscar productos», panel «Filtros de productos» y búsqueda con retardo
+// ══════════════════════════════════════════════════════════════════
+(function() {
+    var _tBusquedaGlobal = null;
+    window.busquedaGlobalDebounce = function(valor) {
+        var btnLimpiar = document.getElementById('btnLimpiarGlobal');
+        if (btnLimpiar) btnLimpiar.style.display = (valor || '').trim() ? 'block' : 'none';
+        clearTimeout(_tBusquedaGlobal);
+        _tBusquedaGlobal = setTimeout(function() { window.busquedaGlobal(valor); }, 300);
+    };
+    var _limpiarOriginal = window.limpiarBusquedaGlobal;
+    window.limpiarBusquedaGlobal = function() {
+        clearTimeout(_tBusquedaGlobal);
+        if (typeof _limpiarOriginal === 'function') return _limpiarOriginal.apply(this, arguments);
+    };
+    // Botón «Buscar productos»: lleva a la barra de búsqueda y deja el cursor listo para escribir
+    window.irABuscadorCatalogo = function() {
+        var zona = document.getElementById('zonaBuscadorCatalogo');
+        var input = document.getElementById('inputBusquedaGlobal');
+        if (!zona || !input) return;
+        zona.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        setTimeout(function() { try { input.focus({ preventScroll: true }); } catch (e) { input.focus(); } }, 350);
+    };
+    // Botón «Filtros de productos»: abre / cierra el panel con Evento y Forma
+    window.togglePanelFiltrosProductos = function() {
+        var panel = document.getElementById('panelFiltrosProductos');
+        var btn   = document.getElementById('btnModoFiltros');
+        if (!panel) return;
+        var visible = panel.style.display !== 'none';
+        panel.style.display = visible ? 'none' : 'block';
+        if (btn) btn.classList.toggle('abierto', !visible);
+    };
+})();
