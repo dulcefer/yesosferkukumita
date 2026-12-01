@@ -48,7 +48,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=10">
+    <link rel="stylesheet" href="style.css?v=14">
     <style>
         /* Sin la opción "Publicar también en Yesos Polo", el formulario oculta todo lo de Polo */
         #submenuAgregarProducto.sap-sin-polo .sap-solo-polo { display: none !important; }
@@ -57,6 +57,7 @@
     <link rel="stylesheet" href="admin/mesa-admin.css?v=1">
     <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
+    <link rel="stylesheet" href="admin/config-pagina.css?v=2">
 
     <!-- Estilos botones de modo catálogo -->
     <style>
@@ -1759,7 +1760,10 @@
     <div class="sc-caja sap-caja">
         <div class="sc-header">
             <button class="sc-cerrar" type="button" aria-label="Volver" onclick="cerrarSubmenuAgregarProducto()">‹</button>
-            <h3 id="sapTitulo">Agregar producto</h3>
+            <div class="sap-titulo-grupo">
+                <h3 id="sapTitulo">Agregar producto</h3>
+                <button class="sap-btn-ver" type="button" id="btnVerProductosAdmin" aria-label="Ver mis productos (cuadrícula)" title="Ver mis productos" onclick="if (window.ConfigPagina) ConfigPagina.abrirCuadricula();">+</button>
+            </div>
         </div>
 
         <div class="sap-cuerpo">
@@ -1863,6 +1867,8 @@
                 </div>
             </div>
             
+            </div><!-- /sap-col-img -->
+          <div class="sap-col-medio">
             <label class="panel-nombre-label" for="inputNombreProducto">Nombre *</label>
             <input id="inputNombreProducto" class="panel-nombre-input" type="text" maxlength="80" placeholder="Ej. Maceta de Flor" oninput="validarFormularioProducto()">
 
@@ -1899,11 +1905,22 @@
             <label class="panel-nombre-label" for="inputDescripcionProducto">Descripción</label>
             <textarea id="inputDescripcionProducto" class="panel-nombre-input" rows="3" maxlength="500" placeholder="Opcional"></textarea>
 
-          </div><!-- /sap-col-img -->
+          </div><!-- /sap-col-medio -->
           <div class="sap-col-datos">
+            <div class="sap-zona sap-ac-grupo" id="sapGrupoEtiquetas">
+            <button type="button" class="sap-rect sap-ac-btn" id="btnAcTipo" aria-expanded="false" aria-controls="panelAcTipo" onclick="alternarAcordeonEtiquetas('tipo')">
+                <span class="sap-ac-texto">🏷️ Tipo *</span><span class="sap-ac-cuenta" hidden></span><span class="sap-ac-flecha" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="sap-rect sap-ac-btn" id="btnAcTema" aria-expanded="false" aria-controls="panelAcTema" onclick="alternarAcordeonEtiquetas('tema')">
+                <span class="sap-ac-texto">🧩 Tema</span><span class="sap-ac-cuenta" hidden></span><span class="sap-ac-flecha" aria-hidden="true">▾</span>
+            </button>
+            <button type="button" class="sap-rect sap-ac-btn" id="btnAcEvento" aria-expanded="false" aria-controls="panelAcEvento" onclick="alternarAcordeonEtiquetas('evento')">
+                <span class="sap-ac-texto">🎉 Ocasión</span><span class="sap-ac-cuenta" hidden></span><span class="sap-ac-flecha" aria-hidden="true">▾</span>
+            </button>
+            <div class="sap-ac-panel" id="panelAcTipo" role="region" hidden>
             <div class="sap-zona sap-zona-principal">
             <div class="sap-zona-cabecera"><div class="sap-seccion-titulo">Etiqueta principal *</div>
-            <button type="button" class="sap-mini-btn" title="Crear etiqueta principal" aria-label="Crear etiqueta principal" onclick="abrirCrearEtiquetaPrincipal()">+</button></div>
+            </div>
             <div class="sap-chips" id="chipsEtiquetaPrincipal">
                 <button type="button" class="sap-chip" data-valor="arreglos" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">🕯️ Arreglos</button>
                 <button type="button" class="sap-chip" data-valor="productos" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">📦 Productos</button>
@@ -1912,9 +1929,8 @@
                 <button type="button" class="sap-chip" data-valor="etiquetas" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">🏷️ Etiquetas</button>
                 <button type="button" class="sap-chip" data-valor="centro de mesa" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">🌸 Centros de mesa</button>
                 <button type="button" class="sap-chip" data-valor="figuras" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">🗿 Figuras</button>
-                <button type="button" class="sap-chip" data-valor="religioso" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">⛪ Religioso</button>
             </div>
-            <button type="button" class="sap-mas-etiquetas" id="chipsEtiquetaPrincipalMas" style="display:none" onclick="alternarRecorteChips('chipsEtiquetaPrincipal')"></button>
+            <button type="button" class="sap-btn-etiqueta-nueva" onclick="abrirCrearEtiquetaPrincipal()">➕ Agregar etiqueta nueva</button>
             <div id="sapNuevaEtiquetaPanel" style="display:none;">
                 <label class="panel-nombre-label" for="inputNuevaEtiquetaPrincipal">Nombre de la nueva etiqueta</label>
                 <div class="sap-fila-titulo">
@@ -1925,9 +1941,52 @@
             </div>
             </div><!-- /sap-zona-principal -->
 
+            <div class="sap-zona sap-zona-forma">
+            <div class="sap-zona-cabecera"><div class="sap-seccion-titulo">Etiquetas de forma</div>
+            </div>
+            <div class="sap-chips" id="chipsEtiquetaForma">
+                <button type="button" class="sap-chip" data-valor="macetas" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🌱 Macetas</button>
+                <button type="button" class="sap-chip" data-valor="bases" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🪨 Bases</button>
+                <button type="button" class="sap-chip" data-valor="alhajeros" aria-pressed="false" onclick="alternarEtiquetaForma(this)">💍 Alhajeros</button>
+                <button type="button" class="sap-chip" data-valor="porta velas" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🕯️ Porta Velas</button>
+                <button type="button" class="sap-chip" data-valor="porta inciensos" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🪔 Porta Inciensos</button>
+            </div>
+            <button type="button" class="sap-btn-etiqueta-nueva" onclick="abrirCrearEtiquetaExtra('forma')">➕ Agregar etiqueta nueva</button>
+            <div id="sapNuevaFormaPanel" style="display:none;">
+                <label class="panel-nombre-label" for="inputNuevaForma">Nombre de la nueva etiqueta</label>
+                <div class="sap-fila-titulo">
+                    <input id="inputNuevaForma" class="panel-nombre-input" type="text" maxlength="30" autocomplete="off" placeholder="Ej. Tazones" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();crearEtiquetaExtra('forma');}">
+                    <button class="panel-nombre-btn guardar" id="btnCrearForma" type="button" onclick="crearEtiquetaExtra('forma')">✔ Crear</button>
+                </div>
+                <div id="sapNuevaFormaEstado" class="sap-estado"></div>
+            </div>
+            </div><!-- /sap-zona-forma -->
+            </div>
+            <div class="sap-ac-panel" id="panelAcTema" role="region" hidden>
+            <div class="sap-zona sap-zona-tema">
+            <div class="sap-zona-cabecera"><div class="sap-seccion-titulo">Tema (opcional)</div>
+            </div>
+            <div class="sap-chips" id="chipsTemaPrincipal">
+                <button type="button" class="sap-chip" data-valor="religioso" aria-pressed="false" onclick="alternarEtiquetaPrincipal(this)">⛪ Religioso</button>
+            </div>
+            <div class="sap-chips" id="chipsTemaForma">
+                <button type="button" class="sap-chip" data-valor="animales" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🐾 Animales</button>
+                <button type="button" class="sap-chip" data-valor="personajes" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🎭 Personajes</button>
+            </div>
+            <label class="panel-nombre-label" for="inputSubEtiqueta">🔑 Palabras clave (opcional)</label>
+            <div class="sap-fila-titulo">
+                <input id="inputSubEtiqueta" class="panel-nombre-input" type="text" maxlength="60" list="listaSubEtiquetas" autocomplete="off" enterkeyhint="done" placeholder="Ej. vaquero, cowboy">
+                <button type="button" class="panel-nombre-btn" onclick="agregarSubEtiquetaProducto()">Agregar</button>
+            </div>
+            <datalist id="listaSubEtiquetas"></datalist>
+            <div class="sap-subtags-lista" id="sapSubEtiquetasLista"></div>
+            <p class="sap-nota">El buscador ya entiende temas por el nombre del producto (vaquero → vaca, caballo…). Usa las palabras clave solo para casos especiales; se guardan en la columna N.</p>
+            </div><!-- /sap-zona-tema -->
+            </div>
+            <div class="sap-ac-panel" id="panelAcEvento" role="region" hidden>
             <div class="sap-zona sap-zona-evento">
             <div class="sap-zona-cabecera"><div class="sap-seccion-titulo">Etiqueta de evento</div>
-            <button type="button" class="sap-mini-btn" title="Crear etiqueta de evento" aria-label="Crear etiqueta de evento" onclick="abrirCrearEtiquetaExtra('evento')">+</button></div>
+            </div>
             <div class="sap-chips" id="chipsEtiquetaEvento">
                 <button type="button" class="sap-chip" data-valor="primera-comunion" aria-pressed="false" onclick="alternarEtiquetaEvento(this)">🙏 Primera comunión</button>
                 <button type="button" class="sap-chip" data-valor="bautizo" aria-pressed="false" onclick="alternarEtiquetaEvento(this)">🕊️ Bautizo</button>
@@ -1957,7 +2016,7 @@
                 <button type="button" class="sap-chip" data-valor="apertura-de-negocio" aria-pressed="false" onclick="alternarEtiquetaEvento(this)">🏪 Apertura de negocio</button>
                 <button type="button" class="sap-chip" data-valor="condolencias" aria-pressed="false" onclick="alternarEtiquetaEvento(this)">🤍 Condolencias</button>
             </div>
-            <button type="button" class="sap-mas-etiquetas" id="chipsEtiquetaEventoMas" style="display:none" onclick="alternarRecorteChips('chipsEtiquetaEvento')"></button>
+            <button type="button" class="sap-btn-etiqueta-nueva" onclick="abrirCrearEtiquetaExtra('evento')">➕ Agregar etiqueta nueva</button>
             <div id="sapNuevoEventoPanel" style="display:none;">
                 <label class="panel-nombre-label" for="inputNuevoEvento">Nombre de la nueva etiqueta</label>
                 <div class="sap-fila-titulo">
@@ -1967,29 +2026,18 @@
                 <div id="sapNuevoEventoEstado" class="sap-estado"></div>
             </div>
             </div><!-- /sap-zona-evento -->
+            </div>
+            </div><!-- /sap-ac-grupo -->
 
-            <div class="sap-zona sap-zona-forma">
-            <div class="sap-zona-cabecera"><div class="sap-seccion-titulo">Etiquetas de forma</div>
-            <button type="button" class="sap-mini-btn" title="Crear etiqueta de forma" aria-label="Crear etiqueta de forma" onclick="abrirCrearEtiquetaExtra('forma')">+</button></div>
-            <div class="sap-chips" id="chipsEtiquetaForma">
-                <button type="button" class="sap-chip" data-valor="animales" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🐾 Animales</button>
-                <button type="button" class="sap-chip" data-valor="personajes" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🎭 Personajes</button>
-                <button type="button" class="sap-chip" data-valor="macetas" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🌱 Macetas</button>
-                <button type="button" class="sap-chip" data-valor="bases" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🪨 Bases</button>
-                <button type="button" class="sap-chip" data-valor="alhajeros" aria-pressed="false" onclick="alternarEtiquetaForma(this)">💍 Alhajeros</button>
-                <button type="button" class="sap-chip" data-valor="porta velas" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🕯️ Porta Velas</button>
-                <button type="button" class="sap-chip" data-valor="porta inciensos" aria-pressed="false" onclick="alternarEtiquetaForma(this)">🪔 Porta Inciensos</button>
+            <div class="sap-fila-toggles">
+                <button type="button" class="sap-rect sap-toggle" id="btnEnOfertaProducto" aria-pressed="false" onclick="alternarToggleProducto(this)"><span>🔥 En oferta</span><span class="sap-toggle-estado">No</span></button>
+                <button type="button" class="sap-rect sap-toggle" id="btnMasVendidoProducto" aria-pressed="false" onclick="alternarToggleProducto(this)"><span>🏆 Más vendido</span><span class="sap-toggle-estado">No</span></button>
             </div>
-            <button type="button" class="sap-mas-etiquetas" id="chipsEtiquetaFormaMas" style="display:none" onclick="alternarRecorteChips('chipsEtiquetaForma')"></button>
-            <div id="sapNuevaFormaPanel" style="display:none;">
-                <label class="panel-nombre-label" for="inputNuevaForma">Nombre de la nueva etiqueta</label>
-                <div class="sap-fila-titulo">
-                    <input id="inputNuevaForma" class="panel-nombre-input" type="text" maxlength="30" autocomplete="off" placeholder="Ej. Tazones" enterkeyhint="done" onkeydown="if(event.key==='Enter'){event.preventDefault();crearEtiquetaExtra('forma');}">
-                    <button class="panel-nombre-btn guardar" id="btnCrearForma" type="button" onclick="crearEtiquetaExtra('forma')">✔ Crear</button>
-                </div>
-                <div id="sapNuevaFormaEstado" class="sap-estado"></div>
-            </div>
-            </div><!-- /sap-zona-forma -->
+            <p class="sap-nota">Si los activas, el producto también aparece en «Productos en oferta» / «Más vendidos».</p>
+
+            
+
+            
 
             <details class="sap-plegable" id="sapPlegableVideo">
                 <summary>▶ Agregar link de YouTube</summary>
@@ -2002,10 +2050,6 @@
                     <button type="button" class="sap-medida-btn" aria-label="Disminuir existencia" onclick="ajustarExistenciaProducto(-1)">−</button>
                     <input id="inputExistenciaProducto" class="panel-nombre-input" type="number" inputmode="numeric" min="0" max="100000" step="1" placeholder="0">
                     <button type="button" class="sap-medida-btn" aria-label="Aumentar existencia" onclick="ajustarExistenciaProducto(1)">+</button>
-                </div>
-                <div class="sap-dos-col">
-                    <button type="button" class="sap-chip sap-toggle" id="btnEnOfertaProducto" aria-pressed="false" onclick="alternarToggleProducto(this)">🔥 En Oferta: <span class="sap-toggle-estado">No</span></button>
-                    <button type="button" class="sap-chip sap-toggle" id="btnMasVendidoProducto" aria-pressed="false" onclick="alternarToggleProducto(this)">🏆 Más Vendido: <span class="sap-toggle-estado">No</span></button>
                 </div>
             </div>
 
@@ -2079,13 +2123,15 @@
 
     <!-- JavaScript externo -->
     <script src="config.js?v=12"></script>
-    <script src="app.js?v=27"></script>
-<script src="etiquetas-barra.js?v=1"></script>
+    <script src="temas-busqueda.js?v=2"></script>
+    <script src="app.js?v=30"></script>
+<script src="etiquetas-barra.js?v=2"></script>
     <script src="admin/fondo-azul-data.js?v=1"></script>
     <script src="admin/editor-imagen.js?v=20"></script>
     <script src="admin/mesa-admin.js?v=1"></script>
     <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>
+    <script src="admin/config-pagina.js?v=2"></script>
 <script src="pwa/pwa-fer.js?v=1"></script>
 
     <!-- ── AUTO-FIX MÓVIL: detecta y elimina cualquier elemento que desborde el viewport ── -->

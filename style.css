@@ -4031,3 +4031,124 @@ body.modo-oscuro .sap-mas-etiquetas { color: #e0d5cc; border-color: #6a5748; }
 body.modo-oscuro .sap-plegable > summary { color: #ff9bb0; border-color: #ff9bb0; }
 body.modo-oscuro .sap-plegable > summary:active { background: #3a2530; }
 #submenuAgregarProducto .sap-zona .sap-seccion-titulo { margin-top: 0; }
+
+
+/* ══════════════════════════════════════════════════════════════
+   Agregar / Configurar producto — paso 1: misma distribución que Yesos Polo
+   (3 columnas a todo el ancho · Tipo / Ocasión en botones desplegables · En oferta y Más vendido lado a lado)
+   ══════════════════════════════════════════════════════════════ */
+.sap-col-medio { display: contents; }   /* en celular todo va en una sola columna, igual que antes */
+
+@media (min-width: 900px) {
+    #submenuAgregarProducto .sap-cuerpo {
+        width: 100%; max-width: none; margin: 0; padding: 12px 8px 24px;
+        border: 0; border-radius: 0; background: transparent;
+        display: grid; align-items: start; column-gap: 14px; row-gap: 12px;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr) minmax(0, 1fr);
+    }
+    #submenuAgregarProducto .sap-col-img,
+    #submenuAgregarProducto .sap-col-medio,
+    #submenuAgregarProducto .sap-col-datos { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+    #submenuAgregarProducto .sap-cuerpo > .panel-nombre-acciones { grid-column: 1 / -1; justify-content: flex-end; }
+    #submenuAgregarProducto .sc-header { height: 60px; }
+    body.modo-oscuro #submenuAgregarProducto .sap-cuerpo { background: transparent; border: 0; }
+}
+/* Entre 900 y 1099 px las columnas son angostas: las etiquetas van de 2 en 2 */
+@media (min-width: 900px) and (max-width: 1099px) {
+    .sap-zona .sap-chips { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .sap-zona .sap-chip:nth-child(3n) { border-right: 1px solid #eee5dc; }
+    .sap-zona .sap-chip:nth-child(2n) { border-right: 0; }
+}
+
+/* Botones rectangulares (desplegables de etiquetas, en oferta y más vendido) */
+.sap-rect {
+    display: flex; align-items: center; justify-content: space-between; gap: 10px;
+    width: 100%; min-height: 48px; padding: 0 14px; border-radius: 12px; text-align: left;
+    font-size: 14px; font-weight: 700; font-family: inherit; cursor: pointer;
+    color: #5c4d43; background: #f0eae4; border: 1.5px solid #d4c5b8;
+}
+.sap-rect:active { background: #e8ddd5; }
+.sap-rect.sap-toggle { padding: 0 14px; font-size: 14px; }
+.sap-rect.sap-toggle.activo { background: #e8607a; border-color: #e8607a; color: #fff; }
+.sap-rect.sap-toggle .sap-toggle-estado { flex: 0 0 auto; min-width: 34px; padding: 2px 10px; border-radius: 999px; background: rgba(0,0,0,0.08); text-align: center; }
+.sap-rect.sap-toggle.activo .sap-toggle-estado { background: rgba(255,255,255,0.25); }
+body.modo-oscuro .sap-rect { background: #2a2218; border-color: #4a3a2e; color: #e0d5cc; }
+body.modo-oscuro .sap-rect.sap-toggle.activo { background: #e8607a; border-color: #e8607a; color: #fff; }
+body.modo-oscuro .sap-rect.sap-toggle .sap-toggle-estado { background: rgba(255,255,255,0.12); }
+
+/* En oferta / Más vendido: uno al lado del otro */
+.sap-fila-toggles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sap-fila-toggles .sap-rect.sap-toggle { padding: 0 10px; font-size: 13px; gap: 6px; }
+
+/* Recuadro azul con los botones Tipo / Ocasión (a la mitad de alto); su zona se despliega debajo a todo el ancho */
+.sap-zona.sap-ac-grupo {
+    display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; align-items: start;
+    border-color: #c3dbf3; background: #e8f2fc;
+}
+.sap-ac-grupo .sap-ac-btn {
+    min-height: 24px; padding: 0 10px; font-size: 13px;
+    color: #3b5b78; background: rgba(255,255,255,0.75); border: 1.5px dashed #8fb6dc; border-radius: 12px;
+}
+.sap-ac-grupo .sap-ac-btn:active { background: #fff; }
+.sap-ac-grupo .sap-ac-btn[aria-expanded="true"] { background: #3b5b78; border: 1.5px solid #3b5b78; color: #fff; }
+.sap-ac-texto { flex: 1; min-width: 0; }
+.sap-ac-cuenta { flex: 0 0 auto; min-width: 24px; padding: 0 7px; border-radius: 999px; background: #e8607a; color: #fff; font-size: 11px; font-weight: 800; text-align: center; }
+.sap-ac-cuenta.falta { background: transparent; color: #c0392b; border: 1.5px solid #c0392b; font-weight: 700; }
+.sap-ac-cuenta[hidden] { display: none; }
+.sap-ac-flecha { flex: 0 0 auto; font-size: 16px; transition: transform .2s; }
+.sap-ac-btn[aria-expanded="true"] .sap-ac-flecha { transform: rotate(180deg); }
+#btnAcTipo   { grid-column: 1; grid-row: 1; }
+#btnAcEvento { grid-column: 2; grid-row: 1; }
+.sap-ac-grupo .sap-ac-panel { grid-column: 1 / -1; grid-row: 2; display: flex; flex-direction: column; gap: 12px; padding: 2px 0 8px; }
+.sap-ac-panel[hidden] { display: none !important; }
+/* Dentro del desplegable las zonas ya no llevan su propio color (el recuadro azul las envuelve) */
+#submenuAgregarProducto .sap-ac-panel .sap-zona { background: transparent; border-color: transparent; padding: 0; }
+body.modo-oscuro .sap-zona.sap-ac-grupo { background: #1f2a36; border-color: #34506b; }
+body.modo-oscuro .sap-ac-grupo .sap-ac-btn { color: #cfe3f7; background: rgba(0,0,0,0.2); border-color: #34506b; }
+body.modo-oscuro .sap-ac-grupo .sap-ac-btn[aria-expanded="true"] { background: #34506b; border-color: #34506b; color: #fff; }
+
+
+/* ── Paso 2: título «Agregar producto» + botón «+» pegado a su derecha (abre la cuadrícula de productos) ── */
+.sap-titulo-grupo { display: flex; align-items: center; gap: 8px; }
+#submenuAgregarProducto .sap-btn-ver {
+    flex: 0 0 auto; width: 34px; height: 34px; padding: 0 0 2px; border: 1.5px solid #d4c5b8; border-radius: 10px;
+    background: #f0eae4; color: #5c4d43; font-size: 22px; font-weight: 700; line-height: 1; cursor: pointer;
+}
+#submenuAgregarProducto .sap-btn-ver:active { background: #8c7565; border-color: #8c7565; color: #fff; }
+body.modo-oscuro #submenuAgregarProducto .sap-btn-ver { background: #33291f; border-color: #4a3a2e; color: #e0d5cc; }
+
+
+/* ══ Paso 3 ══ */
+/* Botón punteado «➕ Agregar etiqueta nueva» (mismo estilo que Polo) */
+.sap-btn-etiqueta-nueva {
+    width: 100%; padding: 10px 12px; font-size: 13px; font-weight: 700; font-family: inherit; cursor: pointer;
+    color: #3b5b78; background: rgba(255,255,255,0.55); border: 1.5px dashed #8fb6dc; border-radius: 12px;
+}
+.sap-btn-etiqueta-nueva:active { background: #fff; }
+body.modo-oscuro .sap-btn-etiqueta-nueva { color: #cfe3f7; background: rgba(0,0,0,0.2); border-color: #34506b; }
+
+/* Aviso de productos con el mismo nombre (debajo del campo Nombre) */
+.sap-dup { display: flex; flex-direction: column; gap: 6px; padding: 8px 10px; margin: 2px 0 4px; border-radius: 12px; border: 1.5px solid #f0c987; background: #fff6e3; }
+.sap-dup[hidden] { display: none !important; }
+.sap-dup.libre { border-color: #b9dfc2; background: #eefaf0; }
+.sap-dup-titulo { margin: 0; font-size: 12.5px; font-weight: 700; color: #7a5a1f; }
+.sap-dup.libre .sap-dup-titulo { color: #2f6b3f; }
+.sap-dup-fila { display: flex; align-items: center; gap: 6px; }
+.sap-dup-fila[hidden] { display: none !important; }
+.sap-dup-tira { flex: 1; min-width: 0; display: flex; gap: 6px; overflow-x: auto; scroll-snap-type: x proximity; padding: 2px 0; scrollbar-width: none; }
+.sap-dup-tira::-webkit-scrollbar { display: none; }
+.sap-dup-item { position: relative; flex: 0 0 auto; width: 64px; height: 64px; padding: 0; border: 2px solid #8c7565; border-radius: 10px; overflow: hidden; background: #fff; cursor: pointer; scroll-snap-align: start; font-size: 22px; }
+.sap-dup-item.parecido { border-style: dashed; border-color: #c9b8a4; }
+.sap-dup-item img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.sap-dup-item span { position: absolute; left: 0; bottom: 0; padding: 0 5px; border-radius: 0 6px 0 0; background: rgba(0,0,0,0.65); color: #fff; font-size: 10px; font-weight: 700; line-height: 15px; }
+.sap-dup-flecha { flex: 0 0 auto; width: 34px; height: 64px; border: 1.5px solid #d4c5b8; border-radius: 10px; background: #fff; color: #5c4d43; font-size: 26px; line-height: 1; cursor: pointer; }
+.sap-dup-flecha:active { background: #8c7565; border-color: #8c7565; color: #fff; }
+.sap-dup-flecha[hidden] { display: none !important; }
+.sap-dup-visor { position: fixed; inset: 0; z-index: 100000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 16px; background: rgba(0,0,0,0.88); cursor: zoom-out; }
+.sap-dup-visor img { max-width: 100%; max-height: 80%; object-fit: contain; border-radius: 10px; }
+.sap-dup-visor p { margin: 0; color: #fff; font-size: 14px; font-weight: 600; text-align: center; }
+body.modo-oscuro .sap-dup { background: #2f2616; border-color: #6b5320; }
+body.modo-oscuro .sap-dup.libre { background: #17291c; border-color: #2f5a3b; }
+body.modo-oscuro .sap-dup-titulo { color: #f0d9a8; }
+body.modo-oscuro .sap-dup.libre .sap-dup-titulo { color: #a8dcb5; }
+body.modo-oscuro .sap-dup-flecha { background: #2a2218; border-color: #4a3a2e; color: #e0d5cc; }
