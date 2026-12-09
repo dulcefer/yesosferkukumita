@@ -294,7 +294,9 @@
               '<div class="sl-botones"><button type="button" class="sl-btn" id="slSaltar">Saltar este producto</button><button type="button" class="sl-btn sl-peligro" id="slSalir">Salir del lote</button></div>' +
             '</div>' +
             '<input type="file" id="slArchivosFer" accept="image/*" multiple style="display:none"><input type="file" id="slArchivosPolo" accept="image/*" multiple style="display:none">';
-        cuerpo.insertBefore(caja, cuerpo.firstChild);
+        // Igual que en Polo: la caja del lote va al final de la columna de imágenes (no como una columna más)
+        var colImg = cuerpo.querySelector('.sap-col-img');
+        if (colImg) colImg.appendChild(caja); else cuerpo.insertBefore(caja, cuerpo.firstChild);
         $('slBtnFer').addEventListener('click', function () { elegirLote('fer'); });
         $('slBtnPolo').addEventListener('click', function () { elegirLote('polo'); });
         $('slCargarPolo').addEventListener('click', function () { elegirLote('polo'); });
