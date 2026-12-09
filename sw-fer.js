@@ -8,7 +8,7 @@
 //     Firebase guarda la sesión por su cuenta (IndexedDB), este archivo no la ve.
 //  4. «Primero red, luego copia»: el administrador siempre recibe el código más nuevo; la copia solo se usa sin internet o si la red tarda más de 3 s.
 // CUÁNDO SUBIR VERSION: solo si agregas o quitas archivos de la lista de abajo (los que ya están se actualizan solos con la red).
-const VERSION = 6;
+const VERSION = 7;
 const CACHE = "yesos-fer-kukumita-v" + VERSION;
 const ESPERA_RED = 3000;
 
@@ -28,6 +28,7 @@ const ARCHIVOS = [
   "admin/editor-imagen.js",
   "admin/mesa-admin.js",
   "admin/subida-masiva.js",
+  "admin/arrastrar-imagenes.js",
   "modulos/mesas.js",
   "admin/cubo-3d.js",
   "admin/config-pagina.js",

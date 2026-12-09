@@ -37,3 +37,6 @@ body.modo-oscuro .sl-titulo, body.modo-oscuro .sl-fila, body.modo-oscuro .sl-che
 .sl-celda img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #111; border-radius: 6px; }
 body.modo-oscuro .sl-lado, body.modo-oscuro .sl-celda { background: #211a14; border-color: #3a3028; color: #f1e7de; }
 body.modo-oscuro .sl-modal-caja, body.modo-oscuro .sl-modal-top { background: #1c1510; }
+
+/* Arrastrar imágenes al botón «Agregar imagen» (admin/arrastrar-imagenes.js) */
+#submenuAgregarProducto .sap-agregar-imagen.sap-arrastrando { border-color: #e8607a; border-style: dashed; background: rgba(232,96,122,0.08); }
