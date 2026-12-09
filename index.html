@@ -48,7 +48,7 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=14">
+    <link rel="stylesheet" href="style.css?v=15">
     <style>
         /* Sin la opción "Publicar también en Yesos Polo", el formulario oculta todo lo de Polo */
         #submenuAgregarProducto.sap-sin-polo .sap-solo-polo { display: none !important; }
@@ -1765,6 +1765,11 @@
                 <h3 id="sapTitulo">Agregar producto</h3>
                 <button class="sap-btn-ver" type="button" id="btnVerProductosAdmin" aria-label="Ver mis productos (cuadrícula)" title="Ver mis productos" onclick="if (window.ConfigPagina) ConfigPagina.abrirCuadricula();">+</button>
             </div>
+            <div class="sap-header-acciones">
+                <button class="panel-nombre-btn eliminar" id="btnEliminarProducto" type="button" style="display:none" onclick="abrirEliminarProducto()">🗑️ Eliminar</button>
+                <button class="panel-nombre-btn cancelar" type="button" onclick="cerrarSubmenuAgregarProducto()">Cancelar</button>
+                <button class="panel-nombre-btn guardar" id="btnGuardarProducto" type="button" disabled onclick="guardarProductoAdmin()">Guardar</button>
+            </div>
         </div>
 
         <div class="sap-cuerpo">
@@ -2070,12 +2075,6 @@
 
             
           </div><!-- /sap-col-datos -->
-
-            <div class="panel-nombre-acciones">
-                <button class="panel-nombre-btn eliminar" id="btnEliminarProducto" type="button" style="display:none" onclick="abrirEliminarProducto()">🗑️ Eliminar</button>
-                <button class="panel-nombre-btn cancelar" type="button" onclick="cerrarSubmenuAgregarProducto()">Cancelar</button>
-                <button class="panel-nombre-btn guardar" id="btnGuardarProducto" type="button" disabled onclick="guardarProductoAdmin()">Guardar</button>
-            </div>
         </div>
     </div>
 </div>
@@ -2134,7 +2133,7 @@
     <script src="admin/fondo-azul-data.js?v=1"></script>
     <script src="admin/editor-imagen.js?v=21"></script>
     <script src="admin/mesa-admin.js?v=1"></script>
-    <script src="admin/subida-masiva.js?v=2"></script>
+    <script src="admin/subida-masiva.js?v=3"></script>
     <script src="admin/arrastrar-imagenes.js?v=1"></script>
     <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>

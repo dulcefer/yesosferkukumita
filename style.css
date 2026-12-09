@@ -4152,3 +4152,37 @@ body.modo-oscuro .sap-dup.libre { background: #17291c; border-color: #2f5a3b; }
 body.modo-oscuro .sap-dup-titulo { color: #f0d9a8; }
 body.modo-oscuro .sap-dup.libre .sap-dup-titulo { color: #a8dcb5; }
 body.modo-oscuro .sap-dup-flecha { background: #2a2218; border-color: #4a3a2e; color: #e0d5cc; }
+
+
+/* ══ Agregar producto de Fer: Cancelar/Guardar en el encabezado y Tipo / Tema / Ocasión en una fila (igual que Yesos Polo) ══ */
+#submenuAgregarProducto .sc-header .sap-header-acciones {
+    position: absolute; right: 12px; top: 50%; transform: translateY(-50%);
+    display: flex; align-items: center; gap: 8px;
+}
+#submenuAgregarProducto .sc-header .sap-header-acciones .panel-nombre-btn { padding: 9px 18px; font-size: 14px; }
+@media (max-width: 600px) {
+    #submenuAgregarProducto .sc-header { justify-content: flex-start; padding-left: 56px; padding-right: 150px; }
+    #submenuAgregarProducto .sc-header h3 { font-size: 15px; }
+    #submenuAgregarProducto .sc-header .sap-header-acciones { right: 8px; gap: 6px; }
+    #submenuAgregarProducto .sc-header .sap-header-acciones .panel-nombre-btn { padding: 8px 10px; font-size: 13px; }
+}
+.sap-zona.sap-ac-grupo,
+body.modo-oscuro .sap-zona.sap-ac-grupo {
+    display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; align-items: start;
+    padding: 0; border: 0; border-radius: 0; background: transparent; margin: 2px 0 6px;
+}
+.sap-ac-grupo .sap-ac-btn {
+    position: relative; min-height: 48px; padding: 0 4px; gap: 2px; justify-content: center;
+    font-size: 12px; text-align: center;
+}
+.sap-ac-grupo .sap-ac-btn .sap-ac-texto { flex: 0 1 auto; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sap-ac-grupo .sap-ac-flecha { font-size: 12px; }
+.sap-ac-grupo .sap-ac-cuenta { position: absolute; top: -7px; right: -3px; min-width: 18px; padding: 0 5px; font-size: 10px; line-height: 16px; }
+#btnAcTipo   { grid-column: 1; grid-row: 1; }
+#btnAcTema   { grid-column: 2; grid-row: 1; }
+#btnAcEvento { grid-column: 3; grid-row: 1; }
+.sap-ac-grupo .sap-ac-panel {
+    grid-column: 1 / -1; grid-row: 2; margin-top: 2px; padding: 12px 14px;
+    border-radius: 12px; border: 1.5px solid #c3dbf3; background: #e8f2fc;
+}
+body.modo-oscuro .sap-ac-grupo .sap-ac-panel { background: #1f2a36; border-color: #34506b; }
