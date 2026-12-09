@@ -3682,7 +3682,7 @@ function _aplicarModoFormulario() {
     var btnEliminar = document.getElementById('btnEliminarProducto');
     if (btnEliminar) btnEliminar.style.display = editando ? '' : 'none';
     var btn = document.getElementById('btnGuardarProducto');
-    if (btn && !btn.dataset.guardando) btn.textContent = editando ? 'Guardar cambios' : 'Guardar';
+    if (btn && !btn.dataset.guardando) btn.textContent = editando ? 'Guardar cambios' : ((window.SubidaMasiva && window.SubidaMasiva.activo()) ? window.SubidaMasiva.textoBtn() : 'Guardar');
     var bloque = document.getElementById('sapImagenActual');
     if (bloque) {
         bloque.style.display = editando ? 'flex' : 'none';
@@ -5503,8 +5503,13 @@ async function guardarProductoAdmin() {
                     ? '✅ La fila ' + resultado.filaPedida + ' estaba ocupada; el producto se agregó en la fila ' + resultado.fila + '.'
                     : '✅ Producto agregado en la fila ' + resultado.fila + ' de la hoja.') + notaPolo + avisoMesa, avisoMesa ? 8000 : undefined);
             }
-            limpiarFormularioProducto();
-            cerrarSubmenuAgregarProducto(); // también sale del modo edición
+            // Lote de productos: pasa solo a la siguiente imagen y deja el formulario abierto (ver admin/subida-masiva.js)
+            if (!editando && window.SubidaMasiva && window.SubidaMasiva.activo()) {
+                await window.SubidaMasiva.alGuardar();
+            } else {
+                limpiarFormularioProducto();
+                cerrarSubmenuAgregarProducto(); // también sale del modo edición
+            }
         } else {
             mostrarToast('❌ ' + (resultado.error || 'No se pudo guardar el producto.'));
         }
