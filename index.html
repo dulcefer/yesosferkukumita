@@ -1839,6 +1839,10 @@
                 <input type="range" id="rangoYImagen" min="-300" max="300" value="0">
                 <button class="panel-nombre-btn guardar" id="btnDescargarImagen" type="button">⬇️ Descargar imagen</button>
                 <div style="display:flex; flex-wrap:wrap; gap:8px;">
+                    <button class="panel-nombre-btn cancelar" id="btnFondoFer" type="button" style="flex:1 1 150px;">🌸 Poner fondo rosa y textos Fer</button>
+                    <button class="panel-nombre-btn cancelar sap-solo-polo" id="btnFondoPolo" type="button" style="flex:1 1 150px;">🔵 Poner fondo azul y textos Polo</button>
+                </div>
+                <div style="display:flex; flex-wrap:wrap; gap:8px;">
                     <button class="panel-nombre-btn cancelar" id="btnYaFondoFer" type="button" style="flex:1 1 150px;">🌸 Ya trae fondo rosa (solo textos)</button>
                     <button class="panel-nombre-btn cancelar sap-solo-polo" id="btnYaFondoPolo" type="button" style="flex:1 1 150px;">🔵 Ya trae fondo azul (solo textos)</button>
                 </div>
@@ -1884,6 +1888,9 @@
                 </div>
             </div>
 
+            <label class="panel-nombre-label" for="inputDescripcionProducto">Descripción</label>
+            <textarea id="inputDescripcionProducto" class="panel-nombre-input" rows="3" maxlength="500" placeholder="Opcional"></textarea>
+
             <div class="sap-dos-col">
                 <div>
                     <label class="panel-nombre-label" for="inputAltoProducto">📏 Alto (cm)</label>
@@ -1902,9 +1909,6 @@
                     </div>
                 </div>
             </div>
-
-            <label class="panel-nombre-label" for="inputDescripcionProducto">Descripción</label>
-            <textarea id="inputDescripcionProducto" class="panel-nombre-input" rows="3" maxlength="500" placeholder="Opcional"></textarea>
 
           </div><!-- /sap-col-medio -->
           <div class="sap-col-datos">
@@ -2128,7 +2132,7 @@
     <script src="app.js?v=32"></script>
 <script src="modulos/etiquetas-barra.js?v=2"></script>
     <script src="admin/fondo-azul-data.js?v=1"></script>
-    <script src="admin/editor-imagen.js?v=20"></script>
+    <script src="admin/editor-imagen.js?v=21"></script>
     <script src="admin/mesa-admin.js?v=1"></script>
     <script src="admin/subida-masiva.js?v=2"></script>
     <script src="admin/arrastrar-imagenes.js?v=1"></script>

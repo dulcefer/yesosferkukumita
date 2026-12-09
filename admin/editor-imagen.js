@@ -47,8 +47,8 @@
               // Cada versión (Fer / Polo) tiene su propia imagen de la pieza: foto de origen, resultado y si ya se le quitó el fondo.
               // v sube cada vez que cambia su foto (sirve para descartar resultados viejos).
               // completa = se muestra tal cual (sin fondo, título ni marca); agregada = vino de "Agregar imagen Fer/Polo".
-              lado: { fer: { foto: null, producto: null, quitado: false, completa: false, agregada: false, conFondo: false, v: 0 },
-                      polo: { foto: null, producto: null, quitado: false, completa: false, agregada: false, conFondo: false, v: 0 } } };
+              lado: { fer: { foto: null, producto: null, quitado: false, completa: false, agregada: false, conFondo: false, plano: false, v: 0 },
+                      polo: { foto: null, producto: null, quitado: false, completa: false, agregada: false, conFondo: false, plano: false, v: 0 } } };
     var NOMBRE_LADO = { fer: 'Fer', polo: 'Polo' };
 
     function $(id) { return document.getElementById(id); }
@@ -219,8 +219,10 @@
             cv.classList.add('img-completa');
             g.clearRect(0, 0, cw, ch);
             g.drawImage(prod, 0, 0, cw, ch);
-            pintarTitulo(g, cw / TAM); // el título (si hay) queda ARRIBA de la imagen
-            pintarLogo(g, cw / TAM, cw, ch, quien);
+            if (!L.plano) { // 'plano' = imagen tal cual, sin título ni logo (ya los trae)
+                pintarTitulo(g, cw / TAM); // el título (si hay) queda ARRIBA de la imagen
+                pintarLogo(g, cw / TAM, cw, ch, quien);
+            }
             return;
         }
         cv.classList.remove('img-completa');
@@ -615,6 +617,8 @@
             var b = $('btnQuitarFondo' + N), r = $('btnFotoOriginal' + N);
             if (b) b.textContent = (q ? '✂️ Volver a quitar fondo ' : '✂️ Quitar fondo ') + N;
             if (r) r.style.display = q ? '' : 'none';
+            var bf = $('btnFondo' + N);
+            if (bf) bf.textContent = S.lado[l].plano ? (l === 'fer' ? '🌸 Poner fondo rosa y textos ' : '🔵 Poner fondo azul y textos ') + N : '↩️ Dejar tal cual (sin fondo ni textos) ' + N;
             var yf = $('btnYaFondo' + N);
             if (yf) yf.textContent = S.lado[l].conFondo ? '↩️ Quitar "ya trae fondo" ' + N
                 : (l === 'fer' ? '🌸 Ya trae fondo rosa (solo textos)' : '🔵 Ya trae fondo azul (solo textos)');
@@ -630,7 +634,7 @@
         var L = S.lado[l]; if (!L.foto || S.ocupado) return;
         L.producto = await cargarImg(L.foto);
         L.quitado = false; L.conFondo = false;
-        L.completa = !!L.agregada; // una imagen agregada vuelve a verse completa; la foto base, sobre el fondo
+        L.completa = true; L.plano = true; // la foto vuelve a verse tal cual, sin fondo ni textos
         actualizarBotonesFondo();
         estado('Foto original para ' + NOMBRE_LADO[l] + '. Si quieres recortarla, presiona "✂️ Quitar fondo ' + NOMBRE_LADO[l] + '".');
         redibujar();
@@ -643,12 +647,29 @@
         if (!L.foto) { estado('⚠️ Primero agrega una imagen para ' + N + '.', true); return; }
         if (S.ocupado) { estado('⏳ Espera a que termine de quitar el fondo.', true); return; }
         if (L.conFondo) {
-            L.conFondo = false; L.completa = !!L.agregada;
+            L.conFondo = false; L.completa = true; L.plano = true;
             estado('Se volvió a poner la imagen de ' + N + ' sobre el fondo del editor.');
         } else {
             L.producto = await cargarImg(L.foto); // la imagen original, sin recortar
-            L.quitado = false; L.completa = false; L.conFondo = true;
+            L.quitado = false; L.completa = false; L.conFondo = true; L.plano = false;
             estado('✅ Imagen de ' + N + ' usada como fondo: solo se agregan el título y el logo. Con los controles puedes acercarla o moverla.');
+        }
+        actualizarBotonesFondo();
+        redibujar();
+    }
+
+    // Alterna: imagen tal cual (sin fondo ni textos)  <->  pieza sobre el fondo rosa/azul con título y logo
+    async function alternarFondoYTextos(l) {
+        var L = S.lado[l], N = NOMBRE_LADO[l];
+        if (!L.foto || !L.producto) { estado('⚠️ Primero agrega una imagen para ' + N + '.', true); return; }
+        if (S.ocupado) { estado('⏳ Espera a que termine de quitar el fondo.', true); return; }
+        if (L.plano) {
+            L.plano = false; L.completa = false; L.conFondo = false;
+            estado('🎨 Imagen de ' + N + ' sobre el fondo, con título y logo. Con los controles puedes ajustarla.');
+        } else {
+            L.plano = true; L.completa = true; L.conFondo = false;
+            if (L.quitado) { L.producto = await cargarImg(L.foto); L.quitado = false; }
+            estado('Imagen de ' + N + ' tal cual, sin fondo ni textos.');
         }
         actualizarBotonesFondo();
         redibujar();
@@ -665,7 +686,7 @@
         // Si el otro lado usa la misma foto y ya la recortó, se reutiliza su resultado (no hay que procesar de nuevo)
         var otro = S.lado[l === 'fer' ? 'polo' : 'fer'];
         if (otro.quitado && otro.producto && otro.foto === L.foto) {
-            L.producto = otro.producto; L.quitado = true; L.completa = false; L.conFondo = false;
+            L.producto = otro.producto; L.quitado = true; L.completa = false; L.conFondo = false; L.plano = false;
             actualizarBotonesFondo();
             estado('✅ Fondo quitado para ' + N + ' (se reutilizó el recorte de la otra imagen).');
             redibujar();
@@ -688,7 +709,7 @@
             var img = await cargarImg(URL.createObjectURL(res));
             if (gen !== S.id || ver !== L.v) return; // se cambió la foto: se descarta
             L.producto = recortar(refinarRecorte(img));
-            L.quitado = true; L.completa = false; L.conFondo = false; // ya recortada, vuelve a ir sobre el fondo
+            L.quitado = true; L.completa = false; L.conFondo = false; L.plano = false; // ya recortada, va sobre el fondo
             estado('✅ Fondo quitado (' + N + '). Ajusta tamaño y posición si hace falta.');
         } catch (e) {
             console.error('[editor-imagen]', e);
@@ -748,9 +769,9 @@
         try { producto = await cargarImg(url); }
         catch (e) { estado('⚠️ No se pudo abrir esa imagen (' + N + ').', true); return; }
         if (!S.foto && !S.sinFoto) await abrirEditorSinFoto();
-        L.v++; L.foto = url; L.producto = producto; L.quitado = false; L.agregada = true; L.completa = true; L.conFondo = false;
+        L.v++; L.foto = url; L.producto = producto; L.quitado = false; L.agregada = true; L.completa = true; L.conFondo = false; L.plano = true;
         actualizarBotonesFondo();
-        estado('🖼️ Imagen agregada para ' + N + ' (se muestra completa, con el título arriba si lo aplicas y el logo abajo a la derecha). Si quieres usarla como pieza sobre el fondo, presiona "✂️ Quitar fondo ' + N + '".');
+        estado('🖼️ Imagen agregada para ' + N + ', tal cual (sin fondo ni textos). Si quieres, usa "' + (l === 'fer' ? '🌸' : '🔵') + ' Poner fondo y textos ' + N + '" o "✂️ Quitar fondo ' + N + '".');
         redibujar();
         // Avisa al formulario (app.js): con Fer cuenta como imagen principal del producto
         document.dispatchEvent(new CustomEvent('editorImagenAgregada', { detail: { lado: l } }));
@@ -773,18 +794,16 @@
         await cargarFondoPolo();
         var img = await cargarImg(dataUrl);
         ['fer', 'polo'].forEach(function (l) {
-            var L = S.lado[l]; L.v++; L.foto = dataUrl; L.producto = img; L.quitado = false; L.completa = false; L.agregada = false; L.conFondo = false;
-            if (yaSinFondo) { L.producto = recortarBordes(img); L.quitado = true; }
+            var L = S.lado[l]; L.v++; L.foto = dataUrl; L.producto = img; L.quitado = false; L.completa = true; L.plano = true; L.agregada = false; L.conFondo = false;
         });
         redibujar();
         actualizarBotonesFondo();
-        if (yaSinFondo) { estado('✅ PNG transparente detectado: ya está sobre el fondo de Fer y de Polo. Escribe el título y ajusta tamaño y posición si hace falta.'); return; }
-        // El fondo NO se quita solo: se hace con "Quitar fondo Fer" / "Quitar fondo Polo" (o se deja la foto como está)
-        estado('📷 Foto lista. Escribe el título, o quita el fondo de la imagen de Fer y/o de Polo con los botones de abajo.');
+        // La imagen entra TAL CUAL (sin fondo rosa/azul, sin título ni logo, sin quitar el fondo). Todo lo demás es opcional, con los botones de abajo.
+        estado('📷 Imagen lista, tal cual. Si quieres, ponle fondo y textos, o quita su fondo, con los botones de abajo.');
     }
 
     function reset() {
-        S.id++; S.repetir = false; S.foto = null; S.sinFoto = false; ['fer', 'polo'].forEach(function (l) { var L = S.lado[l]; L.v++; L.foto = null; L.producto = null; L.quitado = false; L.completa = false; L.agregada = false; L.conFondo = false; }); S.tituloEditado = false; S.titulo = ''; S.tam = 100; S.x = 0; S.y = 0; S.tamTexto = 100;
+        S.id++; S.repetir = false; S.foto = null; S.sinFoto = false; ['fer', 'polo'].forEach(function (l) { var L = S.lado[l]; L.v++; L.foto = null; L.producto = null; L.quitado = false; L.completa = false; L.agregada = false; L.conFondo = false; L.plano = false; }); S.tituloEditado = false; S.titulo = ''; S.tam = 100; S.x = 0; S.y = 0; S.tamTexto = 100;
         var rt = $('rangoTamTexto'); if (rt) rt.value = 100;
         var ed = $('editorImagenProducto'); if (ed) ed.style.display = 'none';
         var t = $('inputTituloImagen'); if (t) t.value = '';
@@ -818,6 +837,7 @@
         var N = NOMBRE_LADO[l];
         var bq = $('btnQuitarFondo' + N); if (bq) bq.addEventListener('click', function () { quitarFondo(l); });
         var byf = $('btnYaFondo' + N); if (byf) byf.addEventListener('click', function () { alternarYaTieneFondo(l); });
+        var bfo = $('btnFondo' + N); if (bfo) bfo.addEventListener('click', function () { alternarFondoYTextos(l); });
         var bo = $('btnFotoOriginal' + N); if (bo) bo.addEventListener('click', function () { usarFotoOriginal(l); });
         var ba2 = $('btnAgregarImagen' + N), inp = $('inputAgregarImagen' + N);
         if (ba2 && inp) {
@@ -890,7 +910,7 @@
         // ¿Ese lado ('fer' o 'polo') ya tiene imagen lista?
         tieneImagen: function (l) { return !!(S.lado[l] && S.lado[l].producto); },
         tituloPendiente: function () {
-            var hay = !!(S.lado.fer.producto || S.lado.polo.producto);
+            var hay = ['fer', 'polo'].some(function (l) { var L = S.lado[l]; return L.producto && !L.plano; }); // sin título si la imagen va tal cual
             return hay && envolverTitulo(val('inputTituloImagen')) !== S.titulo;
         }
     };
