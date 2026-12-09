@@ -1,5 +1,5 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// YESOS FER KUKÚMITA — Pieza en 6 vistas (cubo desplegado) → modelo 3D
+// YESOS POLO KUKÚMITA — Pieza en 6 vistas (cubo desplegado) → modelo 3D
 // Se carga DESPUÉS de mesa-admin.js. Se abre desde el panel de la Mesa (botón "🧊 Pieza en 6 vistas").
 //
 // Cómo funciona:

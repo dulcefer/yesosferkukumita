@@ -161,12 +161,11 @@
         var archivo = cola[pos];
         poloSel = null; poloData = ''; poloSugerida = false;
         pintar();
-        // Imagen de Fer: tal cual (ya trae su fondo y su texto), sin pasar por el editor
+        // Imagen de Fer: tal cual (ya trae su fondo y su texto)
         try {
             var r = await _leerImagenProducto(archivo, 1200, 0.92, 0);
             _limpiarUrlImagen();
             _principalElegida = true;
-            if (window.editorImagenProducto && window.editorImagenProducto.reset) window.editorImagenProducto.reset();
             _imagenProductoSeleccionada = r.full;
             var pf = $('previewImagenProducto');
             if (pf) { pf.src = r.full; pf.style.display = 'block'; }

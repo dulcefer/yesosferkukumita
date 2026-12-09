@@ -1780,14 +1780,6 @@
                 <span class="sap-agregar-imagen-icono">🖼️</span>
                 <span class="sap-agregar-imagen-textos"><strong id="sapBtnImagenTitulo">Agregar imagen</strong><small id="sapBtnImagenSub">Se convierte a WebP y se sube a ImgBB</small></span>
             </button>
-            <div id="sapAgregarImagenLados">
-                <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                    <button class="panel-nombre-btn cancelar" id="btnAgregarImagenFer" type="button" style="flex:1 1 150px;">🖼️ Agregar imagen Fer</button>
-                    <button class="panel-nombre-btn cancelar sap-solo-polo" id="btnAgregarImagenPolo" type="button" style="flex:1 1 150px;">🖼️ Agregar imagen Polo</button>
-                </div>
-                <input type="file" id="inputAgregarImagenFer" accept="image/*" style="display:none">
-                <input type="file" id="inputAgregarImagenPolo" accept="image/*" style="display:none">
-            </div>
             <details class="sap-plegable" id="sapPlegableLinks">
                 <summary>🔗 Agregar links de imgbb ya listos</summary>
                 <div class="sap-link-imagen">
@@ -1817,66 +1809,6 @@
                 <button class="panel-nombre-btn cancelar sap-btn-imagen" id="btnAgregarExtras" type="button" onclick="elegirImagenesExtraProducto()">➕ Agregar más Fotos +50</button>
                 <div id="sapExtrasContador" class="sap-nota"></div>
             </div>
-            <div id="editorImagenProducto" style="display:none;">
-                <div class="sap-previas-img">
-                    <figure class="sap-previa-img">
-                        <canvas id="canvasImagenProducto" width="1024" height="1024"></canvas>
-                        <figcaption>🌸 Yesos Fer (fondo rosa)</figcaption>
-                    </figure>
-                    <figure class="sap-previa-img sap-solo-polo" id="sapPreviaPolo">
-                        <canvas id="canvasImagenPoloProducto" width="1024" height="1024"></canvas>
-                        <figcaption>🔵 Yesos Polo (fondo azul)</figcaption>
-                    </figure>
-                </div>
-                <div id="estadoEditorImagen" class="sap-estado"></div>
-                <label class="panel-nombre-label" for="inputTituloImagen">Título en la imagen</label>
-                <div class="sap-fila-titulo">
-                    <textarea id="inputTituloImagen" class="panel-nombre-input" rows="3" maxlength="100" style="min-height:0;resize:none;" placeholder="Porta Flores de Yeso" enterkeyhint="enter"></textarea>
-                    <button class="panel-nombre-btn guardar" id="btnAplicarTitulo" type="button">✔ Aplicar</button>
-                </div>
-                <label class="panel-nombre-label">Tamaño del texto (título)</label>
-                <input type="range" id="rangoTamTexto" min="50" max="200" value="100">
-                <label class="panel-nombre-label">Tamaño de la pieza</label>
-                <input type="range" id="rangoTamImagen" min="40" max="140" value="100">
-                <label class="panel-nombre-label">Mover izquierda / derecha</label>
-                <input type="range" id="rangoXImagen" min="-300" max="300" value="0">
-                <label class="panel-nombre-label">Mover arriba / abajo</label>
-                <input type="range" id="rangoYImagen" min="-300" max="300" value="0">
-                <button class="panel-nombre-btn guardar" id="btnDescargarImagen" type="button">⬇️ Descargar imagen</button>
-                <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                    <button class="panel-nombre-btn cancelar" id="btnFondoFer" type="button" style="flex:1 1 150px;">🌸 Poner fondo rosa y textos Fer</button>
-                    <button class="panel-nombre-btn cancelar sap-solo-polo" id="btnFondoPolo" type="button" style="flex:1 1 150px;">🔵 Poner fondo azul y textos Polo</button>
-                </div>
-                <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                    <button class="panel-nombre-btn cancelar" id="btnYaFondoFer" type="button" style="flex:1 1 150px;">🌸 Ya trae fondo rosa (solo textos)</button>
-                    <button class="panel-nombre-btn cancelar sap-solo-polo" id="btnYaFondoPolo" type="button" style="flex:1 1 150px;">🔵 Ya trae fondo azul (solo textos)</button>
-                </div>
-                <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                    <button class="panel-nombre-btn cancelar" id="btnQuitarFondoFer" type="button" style="flex:1 1 150px;">✂️ Quitar fondo Fer</button>
-                    <button class="panel-nombre-btn cancelar sap-solo-polo" id="btnQuitarFondoPolo" type="button" style="flex:1 1 150px;">✂️ Quitar fondo Polo</button>
-                </div>
-                <div style="display:flex; flex-wrap:wrap; gap:8px;">
-                    <button class="panel-nombre-btn cancelar" id="btnFotoOriginalFer" type="button" style="display:none; flex:1 1 150px;">↩️ Foto original Fer</button>
-                    <button class="panel-nombre-btn cancelar sap-solo-polo" id="btnFotoOriginalPolo" type="button" style="display:none; flex:1 1 150px;">↩️ Foto original Polo</button>
-                </div>
-
-                <div class="sap-seccion-titulo">Publicar en imgbb (opcional)</div>
-                <div class="sap-publicar-img" id="sapPublicarFer">
-                    <strong>🌸 Imagen de Fer</strong>
-                    <button class="panel-nombre-btn guardar" id="btnPublicarFer" type="button" onclick="publicarImagenImgbb('fer')">☁️ Publicar imagen de Fer en imgbb</button>
-                    <div class="sap-estado" id="estadoPublicarFer"></div>
-                    <label class="panel-nombre-label" for="inputLinkFerObtenido">Link obtenido</label>
-                    <input id="inputLinkFerObtenido" class="panel-nombre-input" type="text" readonly placeholder="Aún no se publica" onclick="this.select()">
-                </div>
-                <div class="sap-publicar-img sap-solo-polo" id="sapPublicarPolo">
-                    <strong>🔵 Imagen de Polo</strong>
-                    <button class="panel-nombre-btn guardar" id="btnPublicarPolo" type="button" onclick="publicarImagenImgbb('polo')">☁️ Publicar imagen de Polo en imgbb</button>
-                    <div class="sap-estado" id="estadoPublicarPolo"></div>
-                    <label class="panel-nombre-label" for="inputLinkPoloObtenido">Link obtenido</label>
-                    <input id="inputLinkPoloObtenido" class="panel-nombre-input" type="text" readonly placeholder="Aún no se publica" onclick="this.select()">
-                </div>
-            </div>
-            
             </div><!-- /sap-col-img -->
           <div class="sap-col-medio">
             <label class="panel-nombre-label" for="inputNombreProducto">Nombre *</label>
@@ -2130,8 +2062,6 @@
     <script src="modulos/temas-busqueda.js?v=2"></script>
     <script src="app.js?v=32"></script>
 <script src="modulos/etiquetas-barra.js?v=2"></script>
-    <script src="admin/fondo-azul-data.js?v=1"></script>
-    <script src="admin/editor-imagen.js?v=21"></script>
     <script src="admin/mesa-admin.js?v=1"></script>
     <script src="admin/subida-masiva.js?v=3"></script>
     <script src="admin/arrastrar-imagenes.js?v=1"></script>

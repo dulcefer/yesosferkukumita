@@ -1,5 +1,5 @@
 /* ══════════════════════════════════════════════════════════════
-   Yesos Fer Kukúmita — Configuración de la página (solo administradores). Mismos estilos que en Yesos Polo.
+   Yesos Polo Kukúmita — Configuración de la página (solo administradores)
    Todo va acotado a #btnConfigPagina / #pantallaConfigPagina. Mismos colores que el resto del sitio.
    ══════════════════════════════════════════════════════════════ */
 /* Botón ⚙: fijo arriba a la derecha (igual que ☰ arriba a la izquierda, que no se mueve con el scroll) */
@@ -128,13 +128,3 @@ body.modo-oscuro #pantallaConfigPagina .cp-tema-lbl { color: #d8c9bd; }
 
 /* Abierta desde «Agregar producto» (ese formulario está en z-index 30000): se ve por encima */
 #pantallaConfigPagina.sobre-formulario { z-index: 30500; }
-
-/* Nombre, fila y precio del producto tocado en la cuadrícula */
-#pantallaConfigPagina .cp-pie {
-    display: none; position: absolute; left: 50%; bottom: 14px; transform: translateX(-50%); z-index: 4;
-    width: calc(100% - 24px); max-width: 520px; padding: 10px 14px; border-radius: 14px;
-    background: #362a22; color: #fff; font-size: 14px; line-height: 1.4; text-align: center; box-shadow: 0 6px 22px rgba(0,0,0,0.35);
-}
-#pantallaConfigPagina .cp-pie small { display: block; opacity: 0.8; font-size: 12px; }
-#pantallaConfigPagina .cp-item.seleccionado { border-color: #8c7565; }
-body.modo-oscuro #pantallaConfigPagina .cp-pie { background: #f0e6dc; color: #362a22; }

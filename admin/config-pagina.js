@@ -1,20 +1,19 @@
-// PROYECTO: Yesos Fer Kukúmita · Ruta: admin/config-pagina.js
+// PROYECTO: Yesos Polo Kukúmita · Ruta: admin/config-pagina.js
 // ══════════════════════════════════════════════════════════════════════════════
 // Botón ⚙ «Configuración de la página» (esquina superior derecha, fijo al hacer scroll) — SOLO administradores.
-// Es el mismo archivo y la misma API (window.ConfigPagina) que en Yesos Polo. Se carga DESPUÉS de app.js y etiquetas-barra.js (ver index.html). Tres zonas (la 3.ª es «Temas de búsqueda»: diccionario propio para el buscador, ver temas-busqueda.js):
+// Se carga DESPUÉS de app.js y etiquetas-barra.js (ver index.html). Tres zonas (la 3.ª es «Temas de búsqueda»: diccionario propio para el buscador, ver temas-busqueda.js):
 //   1) «Barra de etiquetas»: elige qué botones lleva la barra «🏷️ Busca por etiqueta» y en qué orden.
-//      Se guarda en el Apps Script de Fer (acción barraGuardar); el servidor vuelve a verificar que seas administrador.
+//      Se guarda en el Apps Script (acción barraGuardar); el servidor vuelve a verificar que seas administrador.
 //   2) «Cuadrícula de productos»: todas las fotos de los productos, 12 columnas, agrupadas por etiqueta.
 //      Se pueden arrastrar para ordenarlas DENTRO de su etiqueta. Es solo una ayuda visual: se guarda en su propia
 //      pestaña de la hoja («OrdenCuadricula») y NO cambia la Hoja 1, ni las mesas, ni el orden del catálogo público.
-// La seguridad real está en Code.gs (idToken de Firebase + CORREOS_ADMIN); aquí solo se muestra u oculta el botón.
+// La seguridad real está en CodePolo.gs (idToken de Firebase + CORREOS_ADMIN); aquí solo se muestra u oculta el botón.
 // ══════════════════════════════════════════════════════════════════════════════
 (function () {
     'use strict';
 
     var boton = null, pantalla = null, cuerpo = null, estadoBarra = null, estadoCuad = null;
     var tabBarraEl = null, tabCuadEl = null, tabTemasEl = null, tabActual = 'barra';
-    var pie = null, ultimoArrastre = 0;
     var sucioTemas = false;
     var enBarra = [];                 // claves ("evento:slug" / "forma:slug") en el orden elegido
     var opcionesTodas = [];           // todas las etiquetas conocidas (de etiquetas-barra.js)
@@ -34,7 +33,7 @@
             r = await fetch(CONFIG.APPS_SCRIPT_URL, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(cuerpoJson) });
         } catch (e) { throw new Error('No se pudo contactar al servidor. Revisa tu internet.'); }
         var t = await r.text(), j;
-        try { j = JSON.parse(t); } catch (e) { throw new Error('El servidor respondió algo inesperado. ¿Subiste la última versión de Code.gs (Nueva versión → Implementar)?'); }
+        try { j = JSON.parse(t); } catch (e) { throw new Error('El servidor respondió algo inesperado. ¿Subiste la última versión de CodePolo.gs (Nueva versión → Implementar)?'); }
         if (!j.ok) throw new Error(j.error || 'El servidor rechazó la petición.');
         return j;
     }
@@ -80,12 +79,8 @@
         tabBarraEl = tb; tabCuadEl = tc; tabTemasEl = tt;
 
         cuerpo = el('div', 'cp-cuerpo'); pantalla.appendChild(cuerpo);
-        pie = el('div', 'cp-pie'); pie.setAttribute('role', 'status'); pantalla.appendChild(pie);
         document.body.appendChild(pantalla);
-        // En fase de captura para que Escape cierre solo esta pantalla y no también el formulario de «Agregar producto» que puede estar debajo
-        document.addEventListener('keydown', function (e) {
-            if (e.key === 'Escape' && pantalla.classList.contains('abierta')) { e.stopImmediatePropagation(); e.preventDefault(); cerrar(); }
-        }, true);
+        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && pantalla.classList.contains('abierta')) cerrar(); });
     }
     var overflowAntes = '';
     function mostrarPantalla() {
@@ -123,7 +118,7 @@
         tabBarraEl.classList.toggle('activo', t === 'barra');
         tabCuadEl.classList.toggle('activo', t === 'cuadricula');
         tabTemasEl.classList.toggle('activo', t === 'temas');
-        cuerpo.textContent = ''; cuerpo.scrollTop = 0; if (pie) pie.style.display = 'none';
+        cuerpo.textContent = ''; cuerpo.scrollTop = 0;
         if (t === 'barra') pintarBarra(); else if (t === 'temas') pintarTemas(); else pintarCuadricula();
     }
 
@@ -286,15 +281,12 @@
     function leerProductos() {
         var vistos = {}, out = [];
         document.querySelectorAll('#gridProductos .card-dinamica').forEach(function (c) {
-            // Sin las copias de la portada ni los productos de Velas: cada producto de Yesos cuenta una sola vez
-            if (c.getAttribute('data-portada') === '1' || c.getAttribute('data-origen-externo')) return;
             var nombre = (c.getAttribute('data-nombre') || '').trim();
-            var clave = c.getAttribute('data-num') || nombre;
-            if (!nombre || vistos[clave]) return;
-            vistos[clave] = 1;
+            if (!nombre || vistos[nombre]) return;
+            vistos[nombre] = 1;
             var img = c.querySelector('img');
             var tipos = (c.getAttribute('data-tipos') || '').split('|').map(function (t) { return t.replace(/^"+|"+$/g, '').trim(); }).filter(Boolean);
-            out.push({ nombre: nombre, src: img ? (img.currentSrc || img.src) : '', tipos: tipos, fila: c.getAttribute('data-sheet-row') || '', precio: c.getAttribute('data-precio') || '' });
+            out.push({ nombre: nombre, src: img ? (img.currentSrc || img.src) : '', tipos: tipos });
         });
         return out;
     }
@@ -369,19 +361,7 @@
                 var it = el('div', 'cp-item'); it.setAttribute('data-nombre', p.nombre); it.title = p.nombre;
                 var im = el('img'); im.alt = p.nombre; im.loading = 'lazy'; im.decoding = 'async'; im.draggable = false;
                 if (p.src) im.src = p.src;
-                it.appendChild(im);
-                it.addEventListener('click', function () {
-                    if (Date.now() - ultimoArrastre < 400) return;   // acaba de soltarse una foto arrastrada: no es un toque
-                    zona.querySelectorAll('.cp-item.seleccionado').forEach(function (x) { x.classList.remove('seleccionado'); });
-                    it.classList.add('seleccionado');
-                    pie.textContent = p.nombre;
-                    var det = [];
-                    if (p.fila) det.push('Fila ' + p.fila + ' en la hoja');
-                    if (p.precio && p.precio !== '0') det.push('$' + p.precio);
-                    if (det.length) pie.appendChild(el('small', '', det.join(' · ')));
-                    pie.style.display = 'block';
-                });
-                rejilla.appendChild(it);
+                it.appendChild(im); rejilla.appendChild(it);
             });
             g.appendChild(rejilla); zona.appendChild(g);
             activarArrastre(rejilla);
@@ -431,7 +411,6 @@
             }
             function terminar() {
                 var movido = arrastrando; limpiar();
-                if (movido) ultimoArrastre = Date.now();
                 if (movido && firma() !== ordenAntes) marcarSucio(true);
             }
             function limpiar() {

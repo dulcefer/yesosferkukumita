@@ -3733,10 +3733,6 @@ function _fijarToggleProducto(id, activo) {
 function abrirEditorProducto(p) {
     var user = auth.currentUser;
     if (!esCorreoAdmin(user) || !p) return; // por si acaso; el servidor vuelve a verificar
-    if (window.editorImagenProducto && window.editorImagenProducto.ocupado()) {
-        mostrarToast('Espera a que termine de quitar el fondo.');
-        return;
-    }
 
     limpiarFormularioProducto();
     _edicionProducto = { fila: p.fila || (p.id + 1), hoja: p.hoja || 0, nombre: p.nombre, imagenes: (p.imagenes || []).slice(),
@@ -4065,7 +4061,6 @@ function alCambiarUrlImagen() {
 
     // El link reemplaza cualquier foto elegida del dispositivo (para que no se suban las dos)
     if (_principalElegida || _imagenProductoSeleccionada) {
-        if (window.editorImagenProducto) window.editorImagenProducto.reset();
         _imagenProductoSeleccionada = null;
         _principalElegida = false;
         var pf = document.getElementById('previewImagenProducto');
@@ -4865,8 +4860,6 @@ function limpiarFormularioProducto() {
     _fijarPublicarEnPolo(false); // por defecto: solo Fer
     var preview = document.getElementById('previewImagenProducto');
     if (preview) { preview.style.display = 'none'; preview.src = ''; }
-    if (window.editorImagenProducto) window.editorImagenProducto.reset();
-    _limpiarLinksImgbb('');
     _imagenesExtraProducto = [];
     _principalElegida = false;
     _estadoExtrasProducto('');
@@ -4972,36 +4965,6 @@ function _leerImagenProducto(archivo, maxLado, calidad, maxMini) {
     });
 }
 
-// Si la imagen es un PNG/WebP con fondo transparente, la devuelve como PNG (conservando la transparencia).
-// Si no tiene transparencia real (o no es PNG/WebP), devuelve null y se usa el flujo normal (JPG).
-function _leerPngTransparente(archivo, maxLado) {
-    return new Promise(function(resolve) {
-        if (!archivo || !/^image\/(png|webp)$/i.test(archivo.type || '')) { resolve(null); return; }
-        var lector = new FileReader();
-        lector.onerror = function() { resolve(null); };
-        lector.onload = function(e) {
-            var img = new Image();
-            img.onload = function() {
-                try {
-                    var escala = Math.min(1, maxLado / Math.max(img.width, img.height));
-                    var c = document.createElement('canvas');
-                    c.width = Math.max(1, Math.round(img.width * escala));
-                    c.height = Math.max(1, Math.round(img.height * escala));
-                    var g = c.getContext('2d');
-                    g.drawImage(img, 0, 0, c.width, c.height);
-                    var d = g.getImageData(0, 0, c.width, c.height).data, n = c.width * c.height, claros = 0;
-                    for (var i = 3; i < d.length; i += 4) if (d[i] < 20) claros++;
-                    // Se considera transparente si al menos 0.5 % de los píxeles lo son
-                    resolve(claros / n >= 0.005 ? c.toDataURL('image/png') : null);
-                } catch (err) { resolve(null); }
-            };
-            img.onerror = function() { resolve(null); };
-            img.src = e.target.result;
-        };
-        lector.readAsDataURL(archivo);
-    });
-}
-
 // Procesa (una por una, para no saturar la memoria del celular) las fotos adicionales
 async function _procesarExtrasProducto(archivos) {
     _procesandoFotosProducto = true;
@@ -5021,7 +4984,7 @@ async function _procesarExtrasProducto(archivos) {
     }
 }
 
-// Selector principal: la 1ª foto va al editor; las demás quedan como adicionales
+// Selector principal: la 1ª foto es la principal; las demás quedan como adicionales
 async function previsualizarImagenProducto(event) {
     var input = event.target;
     var archivos = Array.prototype.slice.call(input.files || []);
@@ -5045,19 +5008,12 @@ async function previsualizarImagenProducto(event) {
         mostrarToast('Máximo ' + MAX_IMAGENES_PRODUCTO + ' imágenes por producto: solo se tomaron ' + (extras.length + 1) + '.');
     }
 
-    // 1ª foto: se reduce (máx. 1200 px, JPG) y pasa por el editor de imagen
+    // 1ª foto: se reduce (máx. 1200 px, JPG) y se usa tal cual
     try {
-        // Si es un PNG/WebP con fondo transparente, se conserva tal cual y el editor solo le pone el fondo (sin quitar nada)
-        var pngTransparente = window.editorImagenProducto ? await _leerPngTransparente(archivos[0], 1600) : null;
-        var principal = pngTransparente ? { full: pngTransparente } : await _leerImagenProducto(archivos[0], 1200, 0.9, 0);
-        if (window.editorImagenProducto) {
-            // editor-imagen.js arma la imagen final con el fondo rosa (y quita el fondo si la foto lo trae)
-            window.editorImagenProducto.cargarFoto(principal.full, !!pngTransparente);
-        } else {
-            _imagenProductoSeleccionada = principal.full;
-            var preview = document.getElementById('previewImagenProducto');
-            if (preview) { preview.src = principal.full; preview.style.display = 'block'; }
-        }
+        var principal = await _leerImagenProducto(archivos[0], 1200, 0.9, 0);
+        _imagenProductoSeleccionada = principal.full;
+        var preview = document.getElementById('previewImagenProducto');
+        if (preview) { preview.src = principal.full; preview.style.display = 'block'; }
     } catch (e) {
         _principalElegida = principalAntes; // si falla, se queda la principal que ya había
         if (urlAntes) { var iu = document.getElementById('inputUrlImagenProducto'); if (iu) { iu.value = urlAntes; alCambiarUrlImagen(); } }
@@ -5065,7 +5021,7 @@ async function previsualizarImagenProducto(event) {
     }
     _renderExtrasProducto();
 
-    // Las demás: sin editor
+    // Las demás fotos
     if (extras.length) await _procesarExtrasProducto(extras);
     input.value = '';
 }
@@ -5178,59 +5134,10 @@ async function _subirImagenesExtraProducto(idToken, progreso, tambienPolo) {
 }
 
 
-// ──────────────────────────────────────────────────────────────
-// PUBLICAR LA IMAGEN EN IMGBB POR SEPARADO (Fer y Polo), antes de guardar el producto
-// Cada botón sube UNA imagen, guarda su enlace y lo copia al portapapeles. Al guardar el producto,
-// si ya hay enlace se usa ese (no se vuelve a subir); si no hay, se sube como siempre.
-// Si la imagen cambia después de publicarla (título, tamaño, foto nueva…), el enlace se descarta.
-// ──────────────────────────────────────────────────────────────
-var _linkImgbbObtenido = { fer: '', polo: '' };
-var _publicandoImgbb = false;
-var _versionImagenEditor = 0; // sube cada vez que cambia la imagen del editor
-
-function _estadoPublicarImgbb(quien, texto, error) {
-    var el = document.getElementById(quien === 'polo' ? 'estadoPublicarPolo' : 'estadoPublicarFer');
-    if (el) { el.textContent = texto || ''; el.className = 'sap-estado' + (error ? ' error' : ''); }
-}
-
-function _botonesPublicarImgbb(deshabilitar) {
-    ['btnPublicarFer', 'btnPublicarPolo'].forEach(function(id) {
-        var b = document.getElementById(id); if (b) b.disabled = !!deshabilitar;
-    });
-}
-
-// Copia el texto al portapapeles; devuelve true si lo logró (algunos navegadores lo bloquean)
-async function _copiarTextoPortapapeles(texto) {
-    try {
-        if (navigator.clipboard && navigator.clipboard.writeText) {
-            await navigator.clipboard.writeText(texto);
-            return true;
-        }
-    } catch (e) { /* se prueba el método de respaldo */ }
-    try {
-        var tmp = document.createElement('textarea');
-        tmp.value = texto; tmp.setAttribute('readonly', '');
-        tmp.style.position = 'fixed'; tmp.style.opacity = '0';
-        document.body.appendChild(tmp); tmp.select();
-        var ok = document.execCommand('copy');
-        tmp.remove();
-        return !!ok;
-    } catch (e2) { return false; }
-}
-
-function _limpiarLinksImgbb(mensaje) {
-    var habiaLink = !!(_linkImgbbObtenido.fer || _linkImgbbObtenido.polo);
-    _linkImgbbObtenido = { fer: '', polo: '' };
-    [['inputLinkFerObtenido', 'fer'], ['inputLinkPoloObtenido', 'polo']].forEach(function(par) {
-        var i = document.getElementById(par[0]); if (i) i.value = '';
-        _estadoPublicarImgbb(par[1], (habiaLink && mensaje) ? mensaje : '', false);
-    });
-}
-
 // La imagen azul de Polo solo se usa al AGREGAR un producto nuevo (al editar no se envía a Polo)
 function _actualizarBloqueImgbb() {
     var editando = !!_edicionProducto;
-    ['sapPreviaPolo', 'sapPublicarPolo', 'btnAgregarImagenPolo', 'btnPublicarEnPolo'].forEach(function(id) {
+    ['btnPublicarEnPolo'].forEach(function(id) {
         var el = document.getElementById(id); if (el) el.style.display = editando ? 'none' : '';
     });
     // Sin la opción "Publicar también en Yesos Polo" (o al editar) se ocultan todas las partes de Polo (clase sap-solo-polo)
@@ -5253,81 +5160,6 @@ function _fijarPublicarEnPolo(valor) {
 }
 function alternarPublicarEnPolo() { _fijarPublicarEnPolo(!_publicarEnPolo); }
 
-// "Agregar imagen Fer/Polo" (editor-imagen.js): con Fer cuenta como la imagen principal, igual que al elegir una foto
-document.addEventListener('editorImagenAgregada', function(ev) {
-    if (ev && ev.detail && ev.detail.lado === 'fer') {
-        _limpiarUrlImagen();        // la imagen elegida sustituye al link pegado
-        _principalElegida = true;
-    }
-    _renderExtrasProducto();
-    validarFormularioProducto();
-});
-
-document.addEventListener('editorImagenCambio', function() {
-    _versionImagenEditor++;
-    _limpiarLinksImgbb('⚠️ La imagen cambió: vuelve a publicarla para obtener un enlace nuevo.');
-    _actualizarBloqueImgbb();
-});
-
-async function publicarImagenImgbb(quien) {
-    quien = (quien === 'polo') ? 'polo' : 'fer';
-    var user = auth.currentUser;
-    if (!esCorreoAdmin(user)) { mostrarToast('No tienes permisos de administrador.'); return; }
-    var ed = window.editorImagenProducto;
-    if (!ed || !(ed.tieneImagen ? ed.tieneImagen(quien) : _imagenProductoSeleccionada)) {
-        _estadoPublicarImgbb(quien, 'Primero elige una foto, o usa "Agregar imagen ' + (quien === 'polo' ? 'Polo' : 'Fer') + '".', true);
-        return;
-    }
-    if (quien === 'polo' && _edicionProducto) {
-        _estadoPublicarImgbb('polo', 'La imagen de Polo solo se usa al agregar un producto nuevo.', true);
-        return;
-    }
-    if (_publicandoImgbb) { mostrarToast('Espera a que termine la subida en curso.'); return; }
-    if (ed.ocupado()) { _estadoPublicarImgbb(quien, 'Espera a que termine de quitar el fondo.', true); return; }
-    if (ed.tituloPendiente()) { _estadoPublicarImgbb(quien, 'Presiona "Aplicar" para actualizar el título en la imagen.', true); return; }
-
-    _publicandoImgbb = true;
-    _botonesPublicarImgbb(true);
-    var versionAlEmpezar = _versionImagenEditor;
-    var campo = document.getElementById(quien === 'polo' ? 'inputLinkPoloObtenido' : 'inputLinkFerObtenido');
-    try {
-        _estadoPublicarImgbb(quien, '⏳ Preparando la imagen…');
-        var dataUrl = (quien === 'polo') ? await ed.imagenPolo() : await ed.imagenFer();
-        if (!dataUrl) {
-            throw new Error(quien === 'polo'
-                ? 'No se pudo preparar la imagen azul: ' + ((ed.motivoPolo && ed.motivoPolo()) || 'no se pudo preparar la imagen (abre la consola con F12 para ver el detalle y recarga con Ctrl+F5).')
-                : 'No se pudo preparar la imagen.');
-        }
-        _estadoPublicarImgbb(quien, '⏳ Subiendo a imgbb…');
-        var idToken = await user.getIdToken();
-        var j = await _postAppsScript({
-            idToken: idToken,
-            accion: 'subirImagen',
-            soloPolo: quien === 'polo',
-            imagenBase64: dataUrl,
-            nombreArchivo: _nombreArchivoProducto(quien === 'polo' ? 'polo' : '') + '.webp'
-        });
-        var url = j && j.ok ? (quien === 'polo' ? j.urlPolo : j.url) : '';
-        if (!url) throw new Error((j && j.error) || 'imgbb no aceptó la imagen.');
-
-        if (versionAlEmpezar !== _versionImagenEditor) {
-            // Mientras se subía, la imagen cambió: ese enlace ya no corresponde a lo que se ve
-            _estadoPublicarImgbb(quien, '⚠️ La imagen cambió mientras se subía. Vuelve a publicarla.', true);
-            return;
-        }
-        _linkImgbbObtenido[quien] = url;
-        if (campo) campo.value = url;
-        var copiado = await _copiarTextoPortapapeles(url);
-        _estadoPublicarImgbb(quien, '✅ Enlace obtenido' + (copiado ? ' y copiado.' : '. Toca el campo para copiarlo.') + ' Listo para guardar el producto.');
-    } catch (e) {
-        console.error('[publicar imgbb]', e);
-        _estadoPublicarImgbb(quien, '❌ ' + (e && e.message ? e.message : 'No se pudo publicar la imagen.') + ' Puedes volver a intentarlo.', true);
-    } finally {
-        _publicandoImgbb = false;
-        _botonesPublicarImgbb(false);
-    }
-}
-
 async function guardarProductoAdmin() {
     var user = auth.currentUser;
     if (!esCorreoAdmin(user)) {
@@ -5342,14 +5174,6 @@ async function guardarProductoAdmin() {
     }
     if (_procesandoFotosProducto) {
         mostrarToast('Espera a que termine de preparar las fotos.');
-        return;
-    }
-    if (window.editorImagenProducto && window.editorImagenProducto.ocupado()) {
-        mostrarToast('Espera a que termine de quitar el fondo.');
-        return;
-    }
-    if (window.editorImagenProducto && window.editorImagenProducto.tituloPendiente()) {
-        mostrarToast('Presiona "Aplicar" para actualizar el título en la imagen.');
         return;
     }
     var etiquetas = obtenerEtiquetasPrincipales();
@@ -5406,22 +5230,20 @@ async function guardarProductoAdmin() {
         // El idToken prueba, del lado del servidor, quién es realmente el usuario
         var idToken = await user.getIdToken();
 
-        // Producto NUEVO: también se crea en Yesos Polo, con la misma pieza sobre el fondo azul.
-        // (Solo si la imagen salió del editor; un link de imgbb pegado a mano no se copia a Polo.)
+        // Producto NUEVO: también se crea en Yesos Polo (con el link de imgbb de Polo pegado a mano o la imagen del lote de Polo).
         var publicarPolo = !editando && _publicarEnPolo; // opción "Publicar también en Yesos Polo"
         // Lote de productos: la imagen ya viene lista (fondo y texto): Polo recibe la imagen de SU lote (o la de Fer si no hay lote de Polo) y la sube a su imgbb
         var imagenPolo = (publicarPolo && window.SubidaMasiva && window.SubidaMasiva.activo()) ? (window.SubidaMasiva.imagenPolo() || '') : '';
         var motivoSinPolo = ''; // por qué NO se pudo preparar la versión de Polo (se muestra en el aviso)
-        // Enlaces ya publicados con los botones "Publicar imagen en imgbb" (si existen, no se vuelve a subir nada)
-        var linkFerListo = _linkImgbbObtenido.fer || '';
+        var linkFerListo = '';
         var linkPoloPegado = _extraerUrlImgbb(_campoProducto('inputUrlImagenPoloProducto'));
         if (publicarPolo && _campoProducto('inputUrlImagenPoloProducto') !== '' && !linkPoloPegado) {
             _abrirPlegable('sapPlegableLinks');
             mostrarToast('El link de la imagen de Polo debe ser de imgbb (https://i.ibb.co/...).');
             return;
         }
-        var linkPoloListo = !publicarPolo ? '' : (linkPoloPegado || _linkImgbbObtenido.polo || '');
-        // Ya NO se arma la imagen azul al guardar: Polo solo recibe el enlace que se obtuvo con "Publicar imagen en imgbb" (Polo).
+        var linkPoloListo = !publicarPolo ? '' : linkPoloPegado;
+        // Polo solo recibe el link de imgbb pegado a mano (o la imagen del lote de Polo).
         if (publicarPolo && !linkPoloListo) {
             motivoSinPolo = 'no pegaste el link de imgbb de Polo. Este producto quedó guardado solo en Fer.';
         }
