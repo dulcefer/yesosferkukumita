@@ -8,7 +8,7 @@
 //     Firebase guarda la sesión por su cuenta (IndexedDB), este archivo no la ve.
 //  4. «Primero red, luego copia»: el administrador siempre recibe el código más nuevo; la copia solo se usa sin internet o si la red tarda más de 3 s.
 // CUÁNDO SUBIR VERSION: solo si agregas o quitas archivos de la lista de abajo (los que ya están se actualizan solos con la red).
-const VERSION = 4;
+const VERSION = 5;
 const CACHE = "yesos-fer-kukumita-v" + VERSION;
 const ESPERA_RED = 3000;
 
@@ -36,7 +36,6 @@ const ARCHIVOS = [
   "imagenes/icono-512-yesos.png",
   "imagenes/icono-maskable-512-yesos.png",
   "imagenes/perfil-yesoskukumita.webp",
-  "imagenes/logo-polo.webp",
   "imagenes/logo-velas-kukumita.webp",
 ];
 

@@ -33,14 +33,60 @@
         caja.appendChild(p); caja.appendChild(b); fondo.appendChild(caja); document.body.appendChild(fondo);
     }
 
+    // Espera un momento a que Chrome avise «se puede instalar» (a veces llega unos segundos después de cargar la página)
+    function esperarEvento(ms) {
+        return new Promise(function (ok) {
+            if (evento) return ok(evento);
+            var t = setTimeout(function () { removeEventListener('beforeinstallprompt', alLlegar); ok(null); }, ms);
+            function alLlegar(e) { e.preventDefault(); evento = e; clearTimeout(t); removeEventListener('beforeinstallprompt', alLlegar); ok(e); }
+            addEventListener('beforeinstallprompt', alLlegar);
+        });
+    }
+
+    // Si Chrome NO ofrece instalar, casi siempre es porque el manifest, un ícono o el service worker no cargan.
+    // Devuelve la lista de problemas encontrados (y los deja también en la consola, F12) para mostrarlos en pantalla.
+    async function diagnosticar() {
+        var problemas = [];
+        try {
+            if (location.protocol !== 'https:') problemas.push('la página no está en https');
+            if (!('serviceWorker' in navigator)) problemas.push('este navegador no admite service workers');
+            else {
+                var reg = await navigator.serviceWorker.getRegistration();
+                if (!reg) problemas.push('el service worker (sw-fer.js) no está registrado: revisa que el archivo esté en la raíz del repo');
+            }
+            var l = document.querySelector('link[rel="manifest"]');
+            var r = await fetch(l.href, { cache: 'reload' });
+            if (!r.ok) problemas.push('no carga el manifest (' + r.status + '): ' + l.href);
+            else {
+                var m = await r.json();
+                await Promise.all((m.icons || []).map(function (ic) {
+                    var u = new URL(ic.src, l.href).href;
+                    return fetch(u, { cache: 'reload' }).then(function (x) {
+                        if (!x.ok) problemas.push('falta el ícono ' + u.split('/').pop() + ' (' + x.status + ')');
+                    }).catch(function () { problemas.push('no se pudo cargar el ícono ' + u.split('/').pop()); });
+                }));
+            }
+        } catch (x) { problemas.push('no se pudo revisar el manifest'); }
+        problemas.forEach(function (p) { console.warn('[Instalar app] ' + p); });
+        return problemas;
+    }
+
     async function instalar() {
-        if (evento) { var e = evento; evento = null; e.prompt(); try { await e.userChoice; } catch (x) { } return; }
+        // Lo normal: se abre directamente el cuadro de instalación del navegador (Instalar / Cancelar)
+        var e = evento || await esperarEvento(1500);
+        if (e) {
+            evento = null;
+            try { await e.prompt(); await e.userChoice; } catch (x) { }
+            return;
+        }
+        var problemas = await diagnosticar();
         var ua = navigator.userAgent || '';
         var ios = /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
         var otraApp = /FBAN|FBAV|Instagram|WhatsApp|Line\/|Messenger/i.test(ua);
         ayuda(ios ? 'En iPhone/iPad: abre esta página en Safari, toca Compartir (el cuadro con la flecha) y luego «Agregar a pantalla de inicio».'
             : otraApp ? 'Estás en el navegador interno de otra app (WhatsApp, Facebook, Instagram…) y ahí no se puede instalar. Toca ⋮ y elige «Abrir en Chrome».'
-            : 'Abre el menú de Chrome (⋮) y elige «Instalar aplicación» o «Agregar a la pantalla de inicio». Si no aparece, revisa que no estés en modo incógnito y que Chrome esté actualizado.');
+            : problemas.length ? 'No se puede instalar todavía. Motivo: ' + problemas.join('; ') + '.'
+            : 'Tu navegador todavía no ofrece instalar la app en este momento. Recarga la página y vuelve a tocar «Instalar app». Si ya la instalaste antes, ábrela desde tu pantalla de inicio.');
     }
 
     function montarBoton() {
