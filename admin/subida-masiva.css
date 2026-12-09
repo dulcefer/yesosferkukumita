@@ -19,3 +19,21 @@
 body.modo-oscuro .sl-caja { background: #2a2018; border-color: #3a3028; }
 body.modo-oscuro .sl-btn { background: #211a14; color: #f1e7de; border-color: #3a3028; }
 body.modo-oscuro .sl-titulo, body.modo-oscuro .sl-fila, body.modo-oscuro .sl-check { color: #f1e7de; }
+
+/* ── Par Fer / Polo ── */
+.sl-par { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.sl-lado { position: relative; display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 8px; border: 1.5px solid #e0d5cc; border-radius: 10px; background: #fff; min-width: 0; }
+.sl-lado img { width: 100%; max-width: 150px; aspect-ratio: 1 / 1; object-fit: contain; background: #111; border-radius: 8px; }
+.sl-etq { align-self: flex-start; padding: 2px 8px; border-radius: 6px; font-size: 11px; font-weight: 800; letter-spacing: .05em; color: #fff; }
+.sl-etq-fer { background: #e8607a; }
+.sl-etq-polo { background: #3d7ccc; }
+.sl-modal { position: fixed; inset: 0; z-index: 40000; background: rgba(0,0,0,.6); display: flex; align-items: center; justify-content: center; padding: 12px; }
+.sl-modal-caja { width: 100%; max-width: 760px; max-height: 90vh; overflow: auto; background: #fffcf9; border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 10px; }
+.sl-modal-top { display: flex; gap: 8px; position: sticky; top: 0; background: #fffcf9; padding-bottom: 6px; }
+.sl-buscar { flex: 1; padding: 10px 12px; font-size: 15px; border: 1.5px solid #e0d5cc; border-radius: 10px; }
+.sl-rejilla { display: grid; grid-template-columns: repeat(auto-fill, minmax(110px, 1fr)); gap: 8px; }
+.sl-celda { display: flex; flex-direction: column; gap: 4px; padding: 6px; border: 1.5px solid #e0d5cc; border-radius: 10px; background: #fff; cursor: pointer; font-size: 11px; color: #5c4d43; word-break: break-all; }
+.sl-celda:hover { border-color: #3d7ccc; }
+.sl-celda img { width: 100%; aspect-ratio: 1 / 1; object-fit: contain; background: #111; border-radius: 6px; }
+body.modo-oscuro .sl-lado, body.modo-oscuro .sl-celda { background: #211a14; border-color: #3a3028; color: #f1e7de; }
+body.modo-oscuro .sl-modal-caja, body.modo-oscuro .sl-modal-top { background: #1c1510; }
