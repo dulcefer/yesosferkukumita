@@ -5409,7 +5409,8 @@ async function guardarProductoAdmin() {
         // Producto NUEVO: también se crea en Yesos Polo, con la misma pieza sobre el fondo azul.
         // (Solo si la imagen salió del editor; un link de imgbb pegado a mano no se copia a Polo.)
         var publicarPolo = !editando && _publicarEnPolo; // opción "Publicar también en Yesos Polo"
-        var imagenPolo = '';
+        // Lote de productos: la imagen ya viene lista (fondo y texto), así que Polo recibe esa misma imagen y la sube a su imgbb
+        var imagenPolo = (publicarPolo && window.SubidaMasiva && window.SubidaMasiva.activo()) ? (_imagenProductoSeleccionada || '') : '';
         var motivoSinPolo = ''; // por qué NO se pudo preparar la versión de Polo (se muestra en el aviso)
         // Enlaces ya publicados con los botones "Publicar imagen en imgbb" (si existen, no se vuelve a subir nada)
         var linkFerListo = _linkImgbbObtenido.fer || '';
@@ -5505,7 +5506,7 @@ async function guardarProductoAdmin() {
             }
             // Lote de productos: pasa solo a la siguiente imagen y deja el formulario abierto (ver admin/subida-masiva.js)
             if (!editando && window.SubidaMasiva && window.SubidaMasiva.activo()) {
-                await window.SubidaMasiva.alGuardar();
+                await window.SubidaMasiva.alGuardar({ poloFallo: !!publicarPolo && !(resultado.polo && resultado.polo.ok) });
             } else {
                 limpiarFormularioProducto();
                 cerrarSubmenuAgregarProducto(); // también sale del modo edición

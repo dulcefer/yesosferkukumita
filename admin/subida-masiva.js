@@ -2,6 +2,8 @@
 // «Lote de productos»: eliges hasta MAX_LOTE imágenes de una vez y se van cargando UNA POR UNA en el mismo formulario de «Agregar producto».
 // Llenas nombre / precio / etiquetas, presionas «Guardar y continuar» y pasa sola a la siguiente imagen de la lista.
 // No guarda nada por su cuenta: usa el guardado normal (guardarProductoAdmin), así que las reglas y los permisos son los mismos.
+// Imagen: se usa TAL CUAL (ya trae su fondo y su texto): no pasa por el editor de fondo rosa.
+// «Publicar también en Yesos Polo»: la misma imagen se sube al imgbb de Fer y, por el enlace Fer → Polo que ya existe, al imgbb de Polo.
 // Las imágenes que ya guardaste se anotan en este navegador (por nombre de archivo): si recargas la página y eliges la misma carpeta, las omite.
 (function () {
     'use strict';
@@ -13,6 +15,7 @@
     var pos = 0;            // posición actual
     var activo = false;
     var guardadasEnLote = 0;
+    var sinPolo = [];       // productos que quedaron en Fer pero NO se copiaron a Polo
     var instantanea = null; // lo que se conserva de un producto al siguiente
 
     function $(id) { return document.getElementById(id); }
@@ -79,7 +82,17 @@
         pintar();
         var archivo = cola[pos];
         // Reutiliza el mismo camino que al elegir una foto a mano
-        await previsualizarImagenProducto({ target: { files: [archivo], value: '' } });
+        try {
+            var r = await _leerImagenProducto(archivo, 1200, 0.92, 0);
+            _limpiarUrlImagen();
+            _principalElegida = true;
+            if (window.editorImagenProducto && window.editorImagenProducto.reset) window.editorImagenProducto.reset();
+            _imagenProductoSeleccionada = r.full;
+            var pf = $('previewImagenProducto');
+            if (pf) { pf.src = r.full; pf.style.display = 'block'; }
+        } catch (e) { avisar('No se pudo leer «' + archivo.name + '». Usa «Saltar esta imagen».', 6000); }
+        var chkPolo = $('slPolo');
+        if (typeof _fijarPublicarEnPolo === 'function') _fijarPublicarEnPolo(!!(chkPolo && chkPolo.checked));
         var ed = window.editorImagenProducto, t0 = Date.now();
         while (ed && ed.ocupado && ed.ocupado() && Date.now() - t0 < 20000) { await new Promise(function (ok) { setTimeout(ok, 150); }); }
         if (!activo || cola[pos] !== archivo) return;
@@ -97,6 +110,11 @@
     }
 
     function terminar(mensaje) {
+        if (sinPolo.length) {
+            mensaje = (mensaje || '') + ' ⚠️ ' + sinPolo.length + ' NO se copiaron a Polo: ' + sinPolo.slice(0, 8).join(', ') + (sinPolo.length > 8 ? '…' : '') + ' (lista completa en la consola, F12).';
+            try { console.warn('[Lote] Sin copiar a Polo:', sinPolo); } catch (e) { }
+            sinPolo = [];
+        }
         activo = false; cola = []; pos = 0; instantanea = null;
         var b = $('btnGuardarProducto'); if (b) b.textContent = 'Guardar';
         pintar();
@@ -122,7 +140,7 @@
         if (arch.length > MAX_LOTE) { avisar('Máximo ' + MAX_LOTE + ' imágenes por lote: tomé las primeras ' + MAX_LOTE + '. El resto lo subes en otro lote.', 6000); arch = arch.slice(0, MAX_LOTE); }
         if (!arch.length) { avisar('Todas esas imágenes ya estaban guardadas (' + omitidas + ').', 5000); return; }
         if (typeof _edicionProducto !== 'undefined' && _edicionProducto) { avisar('Sal del modo edición para subir un lote.'); return; }
-        cola = arch; pos = 0; guardadasEnLote = 0; instantanea = null; activo = true;
+        cola = arch; pos = 0; guardadasEnLote = 0; sinPolo = []; instantanea = null; activo = true;
         if (typeof limpiarFormularioProducto === 'function') limpiarFormularioProducto();
         if (omitidas) avisar('Se omitieron ' + omitidas + ' imágenes que ya habías guardado.', 5000);
         await cargarActual();
@@ -135,8 +153,8 @@
     }
 
     // Lo llama admin-producto.js cuando el producto se guardó bien (en lugar de limpiar el formulario)
-    async function alGuardar() {
-        if (cola[pos]) { anotarGuardada(cola[pos].name); guardadasEnLote++; }
+    async function alGuardar(info) {
+        if (cola[pos]) { anotarGuardada(cola[pos].name); guardadasEnLote++; if (info && info.poloFallo) sinPolo.push(cola[pos].name); }
         instantanea = tomarInstantanea();
         limpiarFormularioProducto();
         if (avanzar()) await cargarActual();
@@ -182,6 +200,7 @@
               '<div class="sl-fila"><strong id="slContador"></strong><span id="slGuardadas" class="sl-ok"></span></div>' +
               '<div class="sl-pista"><div id="slBarra" class="sl-barra"></div></div>' +
               '<div id="slArchivo" class="sl-archivo"></div>' +
+              '<label class="sl-check"><input type="checkbox" id="slPolo" checked> 📤 Publicar también en Yesos Polo (la misma imagen, con el imgbb de cada página)</label>' +
               '<label class="sl-check"><input type="checkbox" id="slMantener" checked> Mantener precios, medidas, descripción y etiquetas del producto anterior</label>' +
               '<div class="sl-botones">' +
                 '<button type="button" class="sl-btn" id="slSaltar">Saltar esta imagen</button>' +
