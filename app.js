@@ -3745,9 +3745,9 @@ var _edicionProducto = null; // { fila, nombre, imagenes } mientras el formulari
 // Nombre con el que se guarda la imagen en imgbb: el del producto escrito en el formulario
 // (sin acentos, en minúsculas y con guiones). sufijo opcional: '2' (foto extra), 'polo', etc.
 // Si el nombre está vacío se usa "producto".
-function _nombreArchivoProducto(sufijo) {
+function _nombreArchivoProducto(sufijo, nombreForzado) {
     var el = document.getElementById('inputNombreProducto');
-    var base = String((el && el.value) || '').trim().toLowerCase()
+    var base = String(nombreForzado !== undefined ? nombreForzado : ((el && el.value) || '')).trim().toLowerCase()
         .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
         .replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 60);
     if (!base) base = 'producto';
@@ -5285,8 +5285,8 @@ async function _postAppsScript(cuerpo) {
 
 // Sube las fotos adicionales a imgbb (vía Apps Script), de UNA en una (varias a la vez hacían que imgbb
 // respondiera "forbidden"), y devuelve sus links EN ORDEN
-async function _subirImagenesExtraProducto(idToken, progreso, tambienPolo) {
-    var items = _imagenesExtraProducto.slice();
+async function _subirImagenesExtraProducto(idToken, progreso, tambienPolo, itemsForzados, nombreForzado) {
+    var items = (itemsForzados || _imagenesExtraProducto).slice();
     var urls = new Array(items.length);
     var urlsPolo = new Array(items.length).fill(''); // copias en el imgbb de Polo (independientes de las de Fer)
     var errorPolo = '';
@@ -5300,7 +5300,7 @@ async function _subirImagenesExtraProducto(idToken, progreso, tambienPolo) {
                 accion: 'subirImagen',
                 tambienPolo: !!tambienPolo,
                 imagenBase64: items[i].dataUrl,
-                nombreArchivo: _nombreArchivoProducto(String(i + 2)) + '.jpg'
+                nombreArchivo: _nombreArchivoProducto(String(i + 2), nombreForzado) + '.jpg'
             }).then(function(j) {
                 if (j && j.ok && j.url) {
                     if (tambienPolo) { urlsPolo[i] = j.urlPolo || ''; if (j.errorPolo) errorPolo = j.errorPolo; }
@@ -5427,6 +5427,54 @@ async function guardarProductoAdmin() {
         return;
     }
 
+    // ── Modo lote con COLA: el producto no se publica ahora; se guarda en la cola y se publica por tandas (admin/subida-masiva.js) ──
+    if (!_edicionProducto && window.SubidaMasiva && window.SubidaMasiva.activo() && window.SubidaMasiva.modoCola()) {
+        var poloC = !!_publicarEnPolo;
+        var textoLinkPoloC = _campoProducto('inputUrlImagenPoloProducto');
+        var linkPoloC = _extraerUrlImgbb(textoLinkPoloC);
+        if (poloC && textoLinkPoloC !== '' && !linkPoloC) {
+            _abrirPlegable('sapPlegableLinks');
+            mostrarToast('El link de la imagen de Polo debe ser de imgbb (https://i.ibb.co/...).');
+            return;
+        }
+        var imagenPoloC = poloC ? (window.SubidaMasiva.imagenPolo() || '') : '';
+        var datosC = {
+            nombre: nombre,
+            nombreArchivo: _nombreArchivoProducto('') + '.jpg',
+            precioOriginal: Number(precioOriginal),
+            publicarPolo: poloC,
+            imagenPolo: imagenPoloC,
+            linkPolo: poloC ? linkPoloC : '',
+            extras: _imagenesExtraProducto.slice(),
+            etiquetasMesa: etiquetas.concat(obtenerEtiquetasForma()),
+            cuerpo: {
+                accion: 'agregar',
+                filaDestino: filaDestino,
+                nombre: nombre,
+                precioOriginal: precioOriginal,
+                precioBazar: precioBazar,
+                descripcion: _campoProducto('inputDescripcionProducto'),
+                etiquetas: etiquetas,
+                eventos: obtenerEtiquetasEvento(),
+                formas: obtenerEtiquetasForma(),
+                alto: alto,
+                ancho: ancho,
+                video: video,
+                existencia: existencia,
+                enOferta: _toggleProductoActivo('btnEnOfertaProducto'),
+                masVendido: _toggleProductoActivo('btnMasVendidoProducto'),
+                textoImagen: _textoSobreImagenProducto(),
+                mostrarTextoImagen: _toggleProductoActivo('btnMostrarTextoImagenProducto'),
+                subEtiquetas: _subEtiquetasProducto.slice(),
+                imagenUrl: urlImagen,
+                imagenBase64: _imagenProductoSeleccionada || '',
+                quitarImagenPrincipal: false
+            }
+        };
+        await window.SubidaMasiva.encolar(datosC);
+        return;
+    }
+
     var btnGuardar = document.getElementById('btnGuardarProducto');
     var editando = !!_edicionProducto;
     if (btnGuardar) { btnGuardar.disabled = true; btnGuardar.dataset.guardando = '1'; btnGuardar.textContent = 'Guardando...'; }
@@ -5550,6 +5598,38 @@ async function guardarProductoAdmin() {
     } finally {
         if (btnGuardar) { delete btnGuardar.dataset.guardando; _aplicarModoFormulario(); validarFormularioProducto(); }
     }
+}
+
+// Publica UN producto que estaba en la cola del lote (lo llama admin/subida-masiva.js, de uno en uno).
+// Devuelve { fila, poloOk, poloFallo, aviso }; si falla, lanza un Error con el motivo.
+async function _publicarProductoEncolado(d) {
+    var user = auth.currentUser;
+    if (!esCorreoAdmin(user)) throw new Error('No tienes permisos de administrador (¿se cerró la sesión?).');
+    var idToken = await user.getIdToken();
+    var enviarAPolo = !!d.publicarPolo && (!!d.imagenPolo || !!d.linkPolo);
+    var extrasUrls = [];
+    if (d.extras && d.extras.length) {
+        extrasUrls = await _subirImagenesExtraProducto(idToken, null, enviarAPolo, d.extras, d.nombre);
+    }
+    var cuerpo = Object.assign({}, d.cuerpo, {
+        idToken: idToken,
+        imagenesExtra: extrasUrls,
+        polo: enviarAPolo ? { imagenBase64: d.linkPolo ? '' : d.imagenPolo, imagenUrl: d.linkPolo || '', imagenesExtra: (extrasUrls.polo || []).filter(Boolean) } : undefined,
+        nombreArchivo: d.nombreArchivo
+    });
+    var resultado = await _postAppsScript(cuerpo);
+    if (!resultado || !resultado.ok) throw new Error((resultado && resultado.error) || 'No se pudo guardar el producto.');
+    var avisoMesa = '';
+    try {
+        if (typeof window.mesaAgregarProductoNuevo === 'function') {
+            avisoMesa = await window.mesaAgregarProductoNuevo({
+                nombre: d.nombre, precioOriginal: d.precioOriginal,
+                etiquetas: d.etiquetasMesa, imagenUrl: resultado.url || d.cuerpo.imagenUrl || ''
+            }) || '';
+        }
+    } catch (eMesa) { console.warn('[mesa] producto', eMesa); }
+    var poloOk = !!(resultado.polo && resultado.polo.ok);
+    return { fila: resultado.fila, poloOk: poloOk, poloFallo: !!d.publicarPolo && !poloOk, aviso: avisoMesa };
 }
 
 // ─── CAMBIAR NOMBRE DE USUARIO ───

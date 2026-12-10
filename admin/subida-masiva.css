@@ -57,3 +57,11 @@ body.modo-oscuro .sl-arriba { background: #2a2018; border-color: #3a3028; }
 body.modo-oscuro .sl-arriba-tit, body.modo-oscuro .sl-modal-tit { color: #f1e7de; }
 /* Con un lote activo, el par Fer/Polo reemplaza a la vista previa de una sola imagen */
 #submenuAgregarProducto.sl-lote-activo #previewImagenProducto { display: none !important; }
+
+/* ── Cola de publicación por tandas (Yesos Fer) ── */
+.sl-cola { margin: 10px 0; padding: 10px; border: 2px dashed #e08ab0; border-radius: 12px; background: rgba(255, 192, 220, .12); }
+.sl-cola .sl-botones { margin-top: 8px; }
+.sl-cola .sl-pub { background: #2e7d32; color: #fff; border-color: #2e7d32; font-weight: 700; width: 100%; margin-top: 6px; }
+.sl-cola .sl-botones .sl-pub { margin-top: 0; }
+.sl-cola .sl-btn:disabled { opacity: .45; cursor: not-allowed; }
+.sl-barra-cola { background: #2e7d32; }

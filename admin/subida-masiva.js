@@ -5,11 +5,14 @@
 // del archivo (sugerida) y tú confirmas o cambias cualquiera de las dos (la de Polo también con ◀ ▶).
 // Al guardar: la imagen de Fer va al imgbb de Fer y la elegida de Polo al imgbb de Polo (por el enlace Fer → Polo que ya existe), con los MISMOS datos.
 // Si solo subes el lote de Fer, puedes mandar esa misma imagen a Polo con la casilla «Publicar también en Polo».
+// COLA: con «Juntar en cola» (activado por defecto) el botón Continuar NO publica: guarda el producto en una cola en memoria y pasa al siguiente.
+// Cuando hay 10 (o 20) en cola, «Publicar 10» / «Publicar 20» los publica uno tras otro en segundo plano mientras sigues editando. «Saltar» no cuenta para la cola.
 // Las imágenes ya guardadas se anotan en este navegador (por nombre de archivo): si recargas y eliges las mismas carpetas, se omiten.
 (function () {
     'use strict';
 
     var MAX_LOTE = 600;
+    var MAX_COLA = 20;          // máximo de productos esperando publicarse
     var K_FER = 'fer_lote_guardadas_v1';       // imágenes de Fer ya guardadas
     var K_POLO = 'fer_lote_polo_usadas_v1';    // imágenes de Polo ya usadas
 
@@ -20,6 +23,10 @@
     var poloSel = null, poloData = '', poloSugerida = false;
     var avisosFin = [];         // productos que no quedaron en las dos páginas
     var urlsPanel = [];
+    var pendientes = [];        // productos listos esperando «Publicar 10/20»: { datos, fer, polo }
+    var fallidos = [];          // productos que no se pudieron publicar (se pueden reintentar)
+    var publicando = false, progreso = { hechos: 0, total: 0 };
+    var finCola = false;        // ya se revisaron todas las imágenes del lote; solo falta publicar lo que queda en cola
 
     function $(id) { return document.getElementById(id); }
     function guardando() { var b = $('btnGuardarProducto'); return !!(b && b.dataset && b.dataset.guardando); }
@@ -88,9 +95,10 @@
         if (arriba) arriba.style.display = activo ? '' : 'none';
         if (sub) sub.classList.toggle('sl-lote-activo', activo);   // mientras hay lote, el par Fer/Polo reemplaza a la vista previa de una sola imagen
         if (!activo) return;
-        $('slContador').textContent = 'Producto ' + (pos + 1) + ' de ' + cola.length;
-        $('slBarra').style.width = Math.round((pos / cola.length) * 100) + '%';
-        $('slGuardadas').textContent = guardadasEnLote ? ('✅ ' + guardadasEnLote + ' guardados') : '';
+        $('slContador').textContent = finCola ? ('Lote revisado: ' + cola.length + ' de ' + cola.length) : ('Producto ' + (pos + 1) + ' de ' + cola.length);
+        $('slBarra').style.width = Math.round(((finCola ? cola.length : pos) / cola.length) * 100) + '%';
+        $('slGuardadas').textContent = guardadasEnLote ? ('✅ ' + guardadasEnLote + ' publicados') : '';
+        pintarCola();
         $('slNomFer').textContent = cola[pos] ? cola[pos].name : '';
         $('slNomPolo').textContent = poloSel ? poloSel.name : (poloCargado ? '— elige una imagen de Polo —' : '— sin lote de Polo —');
         $('slNotaPolo').textContent = poloSel ? (poloSugerida ? 'Sugerida por el nombre: confirma que es el mismo producto.' : 'Elegida por ti.') : (poloCargado ? '⚠️ Sin imagen de Polo, este producto se guardará solo en Fer.' : '');
@@ -101,8 +109,35 @@
         miniatura('slImgPolo', poloSel);
     }
 
-    function textoBotonGuardar() { return (pos >= cola.length - 1) ? 'Guardar y terminar' : 'Guardar y continuar'; }
-    function refrescarBoton() { var b = $('btnGuardarProducto'); if (b && activo && !guardando()) b.textContent = textoBotonGuardar(); }
+    function modoCola() { var c = $('slCola'); return !!(c && c.checked); }
+    function textoBotonGuardar() {
+        if (modoCola()) {
+            if (pendientes.length >= MAX_COLA) return 'Cola llena: publica primero';
+            var n = pendientes.length + 1, meta = n <= 10 ? 10 : 20, faltan = meta - n;
+            return faltan > 0 ? 'Continuar · faltan ' + faltan + ' para ' + meta : 'Continuar · completas ' + meta;
+        }
+        return (pos >= cola.length - 1) ? 'Guardar y terminar' : 'Guardar y continuar';
+    }
+    function pintarCola() {
+        var caja = $('slColaCaja'); if (!caja) return;
+        var usa = modoCola();
+        caja.style.display = usa || pendientes.length || fallidos.length || publicando ? '' : 'none';
+        var n = pendientes.length, meta = n <= 10 ? 10 : 20;
+        $('slColaTexto').textContent = '🗂️ En cola: ' + n + (n < meta ? ' · faltan ' + (meta - n) + ' para ' + meta : ' · listos para publicar');
+        $('slColaBarra').style.width = Math.min(100, Math.round((n / meta) * 100)) + '%';
+        var est = '';
+        if (publicando) est = '⏳ Publicando ' + Math.min(progreso.hechos + 1, progreso.total) + ' de ' + progreso.total + '… puedes seguir editando; no recargues la página.';
+        else if (fallidos.length) est = '⚠️ ' + fallidos.length + ' no se pudieron publicar (último motivo: ' + fallidos[fallidos.length - 1].error + '). Antes de reintentar, revisa en la hoja si alguno ya quedó guardado.';
+        else if (finCola && !n) est = '';
+        else if (finCola) est = 'Ya revisaste todo el lote: publica lo que queda en cola.';
+        $('slColaEstado').textContent = est;
+        var b10 = $('slPub10'), b20 = $('slPub20'), bt = $('slPubTodos'), br = $('slReintentar');
+        b10.disabled = publicando || n < 10; b20.disabled = publicando || n < 20;
+        bt.style.display = (n > 0 && n !== 10 && n !== 20) ? '' : 'none';
+        bt.disabled = publicando; bt.textContent = '📤 Publicar los ' + n + ' en cola';
+        br.style.display = fallidos.length ? '' : 'none'; br.disabled = publicando; br.textContent = '🔁 Reintentar ' + fallidos.length + ' fallidos';
+    }
+    function refrescarBoton() { var b = $('btnGuardarProducto'); if (b && activo && !guardando() && !finCola) b.textContent = textoBotonGuardar(); }
 
     function marcarPolo() { if (typeof _fijarPublicarEnPolo === 'function') { var c = $('slPolo'); _fijarPublicarEnPolo(poloCargado ? !!poloSel : !!(c && c.checked)); } }
 
@@ -207,7 +242,7 @@
             try { console.warn('[Lote] No quedaron en las dos páginas:', avisosFin); } catch (e) { }
             avisosFin = [];
         }
-        activo = false; cola = []; pos = 0; instantanea = null; poloSel = null; poloData = '';
+        activo = false; cola = []; pos = 0; instantanea = null; poloSel = null; poloData = ''; pendientes = []; fallidos = []; finCola = false; publicando = false;
         limpiarUrls();
         var b = $('btnGuardarProducto'); if (b) b.textContent = 'Guardar';
         pintar();
@@ -248,6 +283,12 @@
 
     function avanzar() {
         pos++;
+        if (pos >= cola.length && (pendientes.length || fallidos.length || publicando)) {
+            finCola = true; poloSel = null; poloData = ''; poloSugerida = false; pintar();
+            var b = $('btnGuardarProducto'); if (b && !guardando()) b.textContent = 'Lote revisado';
+            avisar('Ya revisaste todo el lote. Publica lo que queda en cola (' + pendientes.length + ').', 7000);
+            return false;
+        }
         if (pos >= cola.length) { terminar('🎉 Lote terminado: ' + guardadasEnLote + ' productos guardados. Recarga la página en unos segundos para verlos.'); return false; }
         return true;
     }
@@ -268,6 +309,60 @@
         if (avanzar()) await cargarActual();
     }
 
+    // Guarda el producto del formulario en la cola (NO publica) y pasa al siguiente
+    async function encolar(datos) {
+        if (!activo || !cola[pos]) return;
+        if (pendientes.length >= MAX_COLA) { avisar('La cola ya tiene ' + MAX_COLA + ' productos. Publica una tanda antes de seguir.', 6000); return; }
+        pendientes.push({ datos: datos, fer: cola[pos], polo: poloCargado ? poloSel : null, error: '' });
+        if (poloCargado && poloSel) poloDisp = poloDisp.filter(function (f) { return f !== poloSel; });   // ya no se ofrece para otro producto
+        instantanea = tomarInstantanea();
+        limpiarFormularioProducto();
+        if (avanzar()) await cargarActual();
+        pintar(); refrescarBoton();
+    }
+
+    async function publicar(n) {
+        if (publicando) { avisar('Ya se está publicando una tanda. Espera a que termine.'); return; }
+        if (!pendientes.length) return;
+        var tanda = pendientes.splice(0, n === 0 ? pendientes.length : n);
+        publicando = true; progreso = { hechos: 0, total: tanda.length };
+        var ok = 0, seguidos = 0;
+        pintar(); refrescarBoton();
+        for (var i = 0; i < tanda.length; i++) {
+            var it = tanda[i];
+            try {
+                var r = await _publicarProductoEncolado(it.datos);
+                seguidos = 0; ok++; guardadasEnLote++;
+                anotar(K_FER, it.fer.name);
+                if (it.polo) anotar(K_POLO, it.polo.name);
+                if (poloCargado) {
+                    if (!it.polo) avisosFin.push(it.fer.name + ' (solo Fer)');
+                    else if (r.poloFallo) avisosFin.push(it.fer.name + ' (falló Polo con ' + it.polo.name + ')');
+                } else if (r.poloFallo) avisosFin.push(it.fer.name + ' (falló Polo)');
+            } catch (e) {
+                it.error = (e && e.message) ? e.message : 'error desconocido';
+                fallidos.push(it); seguidos++;
+                try { console.warn('[Lote] No se publicó', it.fer.name, e); } catch (e2) { }
+                if (seguidos >= 3) {   // 3 seguidos fallando: casi seguro es red/sesión; se detiene y devuelve el resto a la cola
+                    pendientes = tanda.slice(i + 1).concat(pendientes);
+                    break;
+                }
+            }
+            progreso.hechos++; pintar();
+        }
+        publicando = false;
+        var mal = tanda.filter(function (x) { return fallidos.indexOf(x) !== -1; }).length;
+        avisar(mal ? ('Se publicaron ' + ok + ' y fallaron ' + mal + '. Revisa el aviso del lote.') : ('✅ Se publicaron ' + ok + ' productos. Recarga la página en unos segundos para verlos.'), 8000);
+        if (finCola && !pendientes.length && !fallidos.length) { terminar('🎉 Lote terminado: ' + guardadasEnLote + ' productos publicados. Recarga la página en unos segundos para verlos.'); return; }
+        pintar(); refrescarBoton();
+    }
+    function reintentar() {
+        if (publicando || !fallidos.length) return;
+        if (!window.confirm('Antes de reintentar, revisa en la hoja de Fer si alguno de esos productos ya quedó guardado (por ejemplo si se cortó el internet justo al terminar), para no duplicarlo. ¿Reintentar ahora?')) return;
+        pendientes = fallidos.concat(pendientes); fallidos = [];
+        pintar(); publicar(0);
+    }
+
     async function saltar() {
         if (!activo) return;
         if (guardando()) { avisar('Espera a que termine de guardar.'); return; }
@@ -277,7 +372,11 @@
     }
     function salir() {
         if (guardando()) { avisar('Espera a que termine de guardar.'); return; }
-        if (!window.confirm('¿Salir del lote? Lo ya guardado se queda guardado. Si eliges las mismas carpetas otra vez, se omitirán esas imágenes.')) return;
+        if (publicando) { avisar('Espera a que termine de publicar la tanda.'); return; }
+        var sinPublicar = pendientes.length + fallidos.length;
+        if (!window.confirm(sinPublicar
+            ? '⚠️ Hay ' + sinPublicar + ' productos en cola SIN publicar. Si sales del lote se pierden (tendrías que volver a prepararlos). ¿Salir de todos modos?'
+            : '¿Salir del lote? Lo ya guardado se queda guardado. Si eliges las mismas carpetas otra vez, se omitirán esas imágenes.')) return;
         limpiarFormularioProducto();
         terminar('Saliste del lote. Guardados: ' + guardadasEnLote + '.');
     }
@@ -303,6 +402,10 @@
               '<div class="sl-pista"><div id="slBarra" class="sl-barra"></div></div>' +
               '<button type="button" class="sl-btn" id="slCargarPolo">📦 Subir lote de Polo</button>' +
               '<label class="sl-check" id="slPoloMisma"><input type="checkbox" id="slPolo"> 📤 Publicar también en Yesos Polo (la misma imagen de Fer)</label>' +
+              '<label class="sl-check"><input type="checkbox" id="slCola" checked> 🗂️ Juntar en cola y publicar por tandas (Continuar no publica; publicas de 10 en 10 o de 20 en 20)</label>' +
+              '<div id="slColaCaja" class="sl-cola"><strong id="slColaTexto"></strong><div class="sl-pista"><div id="slColaBarra" class="sl-barra sl-barra-cola"></div></div><div id="slColaEstado" class="sl-nota"></div>' +
+                '<div class="sl-botones"><button type="button" class="sl-btn sl-pub" id="slPub10">📤 Publicar 10</button><button type="button" class="sl-btn sl-pub" id="slPub20">📤 Publicar 20</button></div>' +
+                '<button type="button" class="sl-btn sl-pub" id="slPubTodos"></button><button type="button" class="sl-btn sl-peligro" id="slReintentar"></button></div>' +
               '<label class="sl-check"><input type="checkbox" id="slMantener" checked> Mantener precios, medidas, descripción y etiquetas del producto anterior</label>' +
               '<div class="sl-botones"><button type="button" class="sl-btn" id="slSaltar">Saltar este producto</button><button type="button" class="sl-btn sl-peligro" id="slSalir">Salir del lote</button></div>' +
             '</div>' +
@@ -339,6 +442,12 @@
         $('slCambiarFer').addEventListener('click', function () { abrirLista('fer'); });
         $('slSinPolo').addEventListener('click', function () { seleccionarPolo(null, false); });
         $('slPolo').addEventListener('change', marcarPolo);
+        $('slCola').addEventListener('change', function () { refrescarBoton(); pintar(); try { if (typeof _aplicarModoFormulario === 'function') _aplicarModoFormulario(); } catch (e) { } });
+        $('slPub10').addEventListener('click', function () { publicar(10); });
+        $('slPub20').addEventListener('click', function () { publicar(20); });
+        $('slPubTodos').addEventListener('click', function () { publicar(0); });
+        $('slReintentar').addEventListener('click', reintentar);
+        window.addEventListener('beforeunload', function (ev) { if (pendientes.length || fallidos.length || publicando) { ev.preventDefault(); ev.returnValue = ''; } });
         $('slSaltar').addEventListener('click', saltar);
         $('slSalir').addEventListener('click', salir);
         $('slOlvidar').addEventListener('click', olvidar);
@@ -349,6 +458,8 @@
         activo: function () { return activo; },
         textoBtn: textoBotonGuardar,
         alGuardar: alGuardar,
+        modoCola: function () { return activo && !finCola && modoCola(); },
+        encolar: encolar,
         // Imagen que se manda a Polo: la elegida del lote de Polo, o (si no hay lote de Polo) la misma de Fer
         imagenPolo: function () { return poloCargado ? poloData : (_imagenProductoSeleccionada || ''); }
     };
