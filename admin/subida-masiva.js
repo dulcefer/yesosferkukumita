@@ -1,7 +1,8 @@
 // PROYECTO: Yesos Fer Kukúmita · Ruta: admin/subida-masiva.js (carpeta admin del repo). Se carga DESPUÉS de app.js.
 // «Subir lote de Fer» + «Subir lote de Polo»: cada lote trae su propia imagen (con su fondo, su texto y el nombre de la empresa).
-// Se editan los productos UNO POR UNO en el formulario de «Agregar producto» (se recorre el lote de Fer). Para cada producto se ven a la vez
-// la imagen de Fer y la de Polo; Polo se empareja sola por el nombre del archivo (sugerida) y tú confirmas o cambias la de Polo con ◀ ▶ o con la lista.
+// Se editan los productos UNO POR UNO en el formulario de «Agregar producto» (se recorre el lote de Fer). Para cada producto se ven a la vez,
+// en la zona de imagen del formulario, la imagen de Fer y la de Polo, cada una con su botón «Cambiar imagen»; Polo se empareja sola por el nombre
+// del archivo (sugerida) y tú confirmas o cambias cualquiera de las dos (la de Polo también con ◀ ▶).
 // Al guardar: la imagen de Fer va al imgbb de Fer y la elegida de Polo al imgbb de Polo (por el enlace Fer → Polo que ya existe), con los MISMOS datos.
 // Si solo subes el lote de Fer, puedes mandar esa misma imagen a Polo con la casilla «Publicar también en Polo».
 // Las imágenes ya guardadas se anotan en este navegador (por nombre de archivo): si recargas y eliges las mismas carpetas, se omiten.
@@ -83,6 +84,9 @@
         $('slCuentaFer').textContent = cola.length ? cola.length + ' de Fer' : 'sin lote de Fer';
         $('slCuentaPolo').textContent = poloCargado ? poloDisp.length + ' de Polo por usar' : 'sin lote de Polo';
         var verCuentaPolo = $('slCuentaPoloPanel'); if (verCuentaPolo) verCuentaPolo.textContent = poloCargado ? poloDisp.length + ' imágenes de Polo por usar' : '';
+        var arriba = $('slArriba'), sub = $('submenuAgregarProducto');
+        if (arriba) arriba.style.display = activo ? '' : 'none';
+        if (sub) sub.classList.toggle('sl-lote-activo', activo);   // mientras hay lote, el par Fer/Polo reemplaza a la vista previa de una sola imagen
         if (!activo) return;
         $('slContador').textContent = 'Producto ' + (pos + 1) + ' de ' + cola.length;
         $('slBarra').style.width = Math.round((pos / cola.length) * 100) + '%';
@@ -91,7 +95,6 @@
         $('slNomPolo').textContent = poloSel ? poloSel.name : (poloCargado ? '— elige una imagen de Polo —' : '— sin lote de Polo —');
         $('slNotaPolo').textContent = poloSel ? (poloSugerida ? 'Sugerida por el nombre: confirma que es el mismo producto.' : 'Elegida por ti.') : (poloCargado ? '⚠️ Sin imagen de Polo, este producto se guardará solo en Fer.' : '');
         $('slPoloMisma').style.display = poloCargado ? 'none' : '';
-        $('slPoloControles').style.display = poloCargado ? '' : 'none';
         $('slCargarPolo').style.display = poloCargado ? 'none' : '';
         $('slParPolo').style.display = poloCargado ? '' : 'none';
         miniatura('slImgFer', cola[pos]);
@@ -120,20 +123,35 @@
         seleccionarPolo(poloDisp[i], false);
     }
 
-    // Lista con miniaturas y buscador para elegir la imagen de Polo
-    function abrirLista() {
-        if (!poloDisp.length) { avisar('No quedan imágenes de Polo por usar.'); return; }
+    // Cambia la imagen de Fer del producto actual por otra del mismo lote (la actual pasa al lugar de la elegida)
+    async function cambiarFer(archivo) {
+        var idx = cola.indexOf(archivo);
+        if (idx <= pos) return;
+        if (guardando()) { avisar('Espera a que termine de guardar.'); return; }
+        var vieja = cola[pos], nom = $('inputNombreProducto');
+        cola[pos] = archivo; cola[idx] = vieja;
+        // Si el nombre era el que se había sugerido con la imagen anterior (o está vacío), se sugiere el de la nueva
+        if (nom && (!nom.value || nom.value === nombreSugerido(vieja))) nom.value = '';
+        await cargarActual({ conservarPolo: !poloSugerida });
+    }
+
+    // Lista con miniaturas y buscador para elegir la imagen de Polo (lado = 'polo') o de Fer (lado = 'fer')
+    function abrirLista(lado) {
+        lado = lado === 'fer' ? 'fer' : 'polo';
+        var origen = function () { return lado === 'fer' ? cola.slice(pos + 1) : poloDisp; };
+        if (!origen().length) { avisar(lado === 'fer' ? 'No quedan más imágenes de Fer en el lote.' : 'No quedan imágenes de Polo por usar.'); return; }
         var fondo = document.createElement('div'); fondo.className = 'sl-modal';
-        fondo.innerHTML = '<div class="sl-modal-caja"><div class="sl-modal-top"><input type="search" class="sl-buscar" placeholder="Buscar por nombre de archivo…"><button type="button" class="sl-btn" data-x>Cerrar</button></div><div class="sl-rejilla"></div><button type="button" class="sl-btn sl-mas">Ver más</button></div>';
+        fondo.innerHTML = '<div class="sl-modal-caja"><div class="sl-modal-tit">' + (lado === 'fer' ? '🌸 Elige la imagen de FER para este producto' : '🔵 Elige la imagen de POLO para este producto') + '</div><div class="sl-modal-top"><input type="search" class="sl-buscar" placeholder="Buscar por nombre de archivo…"><button type="button" class="sl-btn" data-x>Cerrar</button></div><div class="sl-rejilla"></div><button type="button" class="sl-btn sl-mas">Ver más</button></div>';
         document.body.appendChild(fondo);
         var rej = fondo.querySelector('.sl-rejilla'), mas = fondo.querySelector('.sl-mas'), q = fondo.querySelector('.sl-buscar');
         var urls = [], lista = [], mostradas = 0, PAG = 40;
         function cerrar() { urls.forEach(function (u) { try { URL.revokeObjectURL(u); } catch (e) { } }); fondo.remove(); }
         function filtrar() {
             var t = (q.value || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
-            lista = poloDisp.filter(function (f) { return !t || f.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').indexOf(t) !== -1; });
-            // Primero las que más se parecen al producto actual
-            if (cola[pos]) lista.sort(function (a, b) { return parecido(cola[pos].name, b.name) - parecido(cola[pos].name, a.name); });
+            lista = origen().filter(function (f) { return !t || f.name.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').indexOf(t) !== -1; });
+            // Primero las que más se parecen a la imagen del otro lado (Fer ↔ Polo)
+            var ref = lado === 'fer' ? poloSel : cola[pos];
+            if (ref) lista.sort(function (a, b) { return parecido(ref.name, b.name) - parecido(ref.name, a.name); });
             rej.innerHTML = ''; mostradas = 0; masFilas();
         }
         function masFilas() {
@@ -143,7 +161,7 @@
                 var im = document.createElement('img'); im.loading = 'lazy'; im.src = u; im.alt = f.name;
                 var c = document.createElement('span'); c.textContent = f.name;
                 b.appendChild(im); b.appendChild(c);
-                b.addEventListener('click', function () { cerrar(); seleccionarPolo(f, false); });
+                b.addEventListener('click', function () { cerrar(); if (lado === 'fer') cambiarFer(f); else seleccionarPolo(f, false); });
                 rej.appendChild(b);
             });
             mostradas += PAG; mas.style.display = mostradas < lista.length ? '' : 'none';
@@ -156,10 +174,11 @@
     }
 
     // ── Cargar el producto actual en el formulario ──
-    async function cargarActual() {
+    async function cargarActual(opciones) {
         if (!activo || !cola[pos]) return;
         var archivo = cola[pos];
-        poloSel = null; poloData = ''; poloSugerida = false;
+        var conservarPolo = !!(opciones && opciones.conservarPolo);   // al cambiar solo la de Fer se respeta la de Polo que ya elegiste
+        if (!conservarPolo) { poloSel = null; poloData = ''; poloSugerida = false; }
         pintar();
         // Imagen de Fer: tal cual (ya trae su fondo y su texto)
         try {
@@ -174,7 +193,8 @@
         if (nom && !nom.value) { nom.value = nombreSugerido(archivo); try { _actualizarDuplicados(); } catch (e) { } }
         aplicarInstantanea(instantanea);
         // Imagen de Polo: se sugiere la que más se parece por el nombre del archivo (si hay lote de Polo)
-        if (poloCargado) await seleccionarPolo(mejorPolo(archivo), true); else marcarPolo();
+        if (conservarPolo) marcarPolo();
+        else if (poloCargado) await seleccionarPolo(mejorPolo(archivo), true); else marcarPolo();
         try { validarFormularioProducto(); } catch (e) { }
         refrescarBoton();
         var sub = $('submenuAgregarProducto'); if (sub) sub.scrollTop = 0;
@@ -281,12 +301,6 @@
             '<div id="slPanel" class="sl-panel" style="display:none">' +
               '<div class="sl-fila"><strong id="slContador"></strong><span id="slGuardadas" class="sl-ok"></span></div>' +
               '<div class="sl-pista"><div id="slBarra" class="sl-barra"></div></div>' +
-              '<div class="sl-par">' +
-                '<div class="sl-lado"><span class="sl-etq sl-etq-fer">FER</span><img id="slImgFer" alt="Imagen de Fer"><span id="slNomFer" class="sl-archivo"></span></div>' +
-                '<div class="sl-lado" id="slParPolo"><span class="sl-etq sl-etq-polo">POLO</span><img id="slImgPolo" alt="Imagen de Polo"><span id="slNomPolo" class="sl-archivo"></span></div>' +
-              '</div>' +
-              '<div id="slNotaPolo" class="sl-nota"></div>' +
-              '<div id="slPoloControles" class="sl-botones"><button type="button" class="sl-btn" id="slPrev" aria-label="Imagen anterior de Polo">◀</button><button type="button" class="sl-btn" id="slNext" aria-label="Imagen siguiente de Polo">▶</button><button type="button" class="sl-btn" id="slLista">🔍 Elegir de la lista de Polo</button><button type="button" class="sl-btn" id="slSinPolo">Sin Polo</button><span id="slCuentaPoloPanel" class="sl-nota"></span></div>' +
               '<button type="button" class="sl-btn" id="slCargarPolo">📦 Subir lote de Polo</button>' +
               '<label class="sl-check" id="slPoloMisma"><input type="checkbox" id="slPolo"> 📤 Publicar también en Yesos Polo (la misma imagen de Fer)</label>' +
               '<label class="sl-check"><input type="checkbox" id="slMantener" checked> Mantener precios, medidas, descripción y etiquetas del producto anterior</label>' +
@@ -296,6 +310,24 @@
         // Igual que en Polo: la caja del lote va al final de la columna de imágenes (no como una columna más)
         var colImg = cuerpo.querySelector('.sap-col-img');
         if (colImg) colImg.appendChild(caja); else cuerpo.insertBefore(caja, cuerpo.firstChild);
+
+        // Par Fer / Polo: va en la zona de imagen del formulario (donde estaba la vista previa de una sola imagen)
+        var arriba = document.createElement('div'); arriba.id = 'slArriba'; arriba.className = 'sl-arriba'; arriba.style.display = 'none';
+        arriba.innerHTML =
+            '<div class=\"sl-arriba-tit\">Imágenes que se van a publicar</div>' +
+            '<p class=\"sl-nota\">Se publican las dos a la vez, cada una en su página, con los mismos datos de este formulario (nombre, texto, precios, medidas, etiquetas…).</p>' +
+            '<div class=\"sl-par\">' +
+              '<div class=\"sl-lado sl-lado-fer\"><span class=\"sl-etq sl-etq-fer\">🌸 YESOS FER</span><img id=\"slImgFer\" alt=\"Imagen de Fer\"><span id=\"slNomFer\" class=\"sl-archivo\"></span>' +
+                '<button type=\"button\" class=\"sl-btn sl-btn-cambiar\" id=\"slCambiarFer\">🔄 Cambiar imagen de Fer</button></div>' +
+              '<div class=\"sl-lado sl-lado-polo\" id=\"slParPolo\"><span class=\"sl-etq sl-etq-polo\">🔵 YESOS POLO</span><img id=\"slImgPolo\" alt=\"Imagen de Polo\"><span id=\"slNomPolo\" class=\"sl-archivo\"></span>' +
+                '<button type=\"button\" class=\"sl-btn sl-btn-cambiar\" id=\"slLista\">🔄 Cambiar imagen de Polo</button>' +
+                '<div id=\"slPoloControles\" class=\"sl-botones sl-botones-centro\"><button type=\"button\" class=\"sl-btn\" id=\"slPrev\" aria-label=\"Imagen anterior de Polo\">◀</button><button type=\"button\" class=\"sl-btn\" id=\"slNext\" aria-label=\"Imagen siguiente de Polo\">▶</button><button type=\"button\" class=\"sl-btn\" id=\"slSinPolo\">Sin Polo</button></div>' +
+                '<span id=\"slCuentaPoloPanel\" class=\"sl-nota\"></span></div>' +
+            '</div>' +
+            '<div id=\"slNotaPolo\" class=\"sl-nota sl-nota-polo\"></div>';
+        var prevImg = $('previewImagenProducto');
+        if (colImg && prevImg && prevImg.parentNode === colImg) colImg.insertBefore(arriba, prevImg);
+        else if (colImg) colImg.insertBefore(arriba, caja);
         $('slBtnFer').addEventListener('click', function () { elegirLote('fer'); });
         $('slBtnPolo').addEventListener('click', function () { elegirLote('polo'); });
         $('slCargarPolo').addEventListener('click', function () { elegirLote('polo'); });
@@ -303,7 +335,8 @@
         $('slArchivosPolo').addEventListener('change', alElegirPolo);
         $('slPrev').addEventListener('click', function () { pasoPolo(-1); });
         $('slNext').addEventListener('click', function () { pasoPolo(1); });
-        $('slLista').addEventListener('click', abrirLista);
+        $('slLista').addEventListener('click', function () { abrirLista('polo'); });
+        $('slCambiarFer').addEventListener('click', function () { abrirLista('fer'); });
         $('slSinPolo').addEventListener('click', function () { seleccionarPolo(null, false); });
         $('slPolo').addEventListener('change', marcarPolo);
         $('slSaltar').addEventListener('click', saltar);

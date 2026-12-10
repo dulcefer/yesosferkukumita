@@ -1,7 +1,7 @@
 // ══════════════════════════════════════════════════════════════════════════════
-// YESOS POLO KUKÚMITA — Mesa (solo administradores)
-// Se carga DESPUÉS de app.js y admin-producto.js (usa: auth, esCorreoAdmin, mostrarToast, CONFIG,
-// y, para subir fotos, _leerImagenProducto y _postAppsScript de admin-producto.js).
+// YESOS FER KUKÚMITA — Mesa (solo administradores)
+// Se carga DESPUÉS de app.js y app.js (usa: auth, esCorreoAdmin, mostrarToast, CONFIG,
+// y, para subir fotos, _leerImagenProducto y _postAppsScript de app.js).
 //
 // Una mesa negra en vista isométrica de 200 columnas × 60 filas de celdas, dividida en 40 mesas chicas
 // (10 a lo ancho × 4 a lo largo, de 20 columnas × 15 filas cada una), separadas por un hueco.
@@ -27,7 +27,7 @@
     var TW = 80, TH = 40;        // ancho y alto de una celda en pantalla (proyección isométrica 2:1)
     var M = 1.5;                 // margen de la mesa alrededor de la cuadrícula (en celdas)
     var DEPTH = 40, LEG = 300;   // grosor del tablero y largo de las patas
-    var CLAVE = 'polo_mesa_v1_';
+    var CLAVE = 'fer_mesa_v1_';
     var MAX_ESCALA = 4;
     var VEL_AUTO = 750;          // velocidad máxima (px de pantalla por segundo) del desplazamiento automático al arrastrar cerca del borde
     var RETARDO_AUTO = 180;      // ms que hay que quedarse cerca del borde antes de que empiece a desplazarse
@@ -224,10 +224,10 @@
         $('mesaMas').addEventListener('click', function () { zoomCentro(1.4); });
         $('mesaMenos').addEventListener('click', function () { zoomCentro(1 / 1.4); });
         $('mesaAjustar').addEventListener('click', function () { ajustarVista(); pedirDibujo(); });
-        try { S.vista3d = localStorage.getItem('polo_mesa_vista') !== 'plana'; } catch (e) { /* sin preferencia guardada */ }
+        try { S.vista3d = localStorage.getItem('fer_mesa_vista') !== 'plana'; } catch (e) { /* sin preferencia guardada */ }
         $('mesaVista').addEventListener('click', function () {
             S.vista3d = !S.vista3d;
-            try { localStorage.setItem('polo_mesa_vista', S.vista3d ? 'pie' : 'plana'); } catch (e) {}
+            try { localStorage.setItem('fer_mesa_vista', S.vista3d ? 'pie' : 'plana'); } catch (e) {}
             estado(S.vista3d ? 'Vista: piezas de pie, con luz y sombra.' : 'Vista: piezas acostadas sobre la mesa.');
             pedirDibujo();
         });
@@ -605,7 +605,7 @@
     }
 
     // ── Producto nuevo → celda automática en la Mesa ──
-    // Lo llama admin-producto.js justo después de guardar un producto nuevo. Pone la imagen principal (imgbb) en la
+    // Lo llama app.js justo después de guardar un producto nuevo. Pone la imagen principal (imgbb) en la
     // primera celda libre de la primera mesa cuyo texto contenga su precio original; si ninguna lo tiene, en la última mesa.
     // Se entiende el texto de cada mesa así: un precio («$150») = ese precio exacto; dos con guion o «a» («$100 - $200»)
     // = rango; «hasta $100» = ese precio o menos; «desde $200» / «más de $200» = ese precio o más; varios sueltos = lista.
@@ -768,7 +768,7 @@
         return hayPrecio ? false : num === total;
     }
 
-    // Lo llama admin-producto.js al guardar los cambios de un producto: mantiene el vínculo (nombre / imagen nueva) y,
+    // Lo llama app.js al guardar los cambios de un producto: mantiene el vínculo (nombre / imagen nueva) y,
     // si cambió el precio original, mueve la(s) celda(s) del producto a la mesa que corresponde al nuevo precio.
     window.mesaProductoEditado = async function (d) {
         try {
@@ -1036,7 +1036,7 @@
     async function sincronizarHoja() {
         var user = (typeof auth !== 'undefined') ? auth.currentUser : null;
         if (!user || typeof esCorreoAdmin !== 'function' || !esCorreoAdmin(user)) return;
-        if (typeof _postAppsScript !== 'function' || !CONFIG.APPS_SCRIPT_URL) { estado('La descripción quedó guardada aquí, pero falta admin-producto.js o APPS_SCRIPT_URL para copiarla a la hoja.', true); return; }
+        if (typeof _postAppsScript !== 'function' || !CONFIG.APPS_SCRIPT_URL) { estado('La descripción quedó guardada aquí, pero falta app.js o APPS_SCRIPT_URL para copiarla a la hoja.', true); return; }
         try {
             var idToken = await user.getIdToken(true);
             var j = await _postAppsScript({ idToken: idToken, accion: 'mesaDescripciones', mesas: S.mesas });
@@ -1128,7 +1128,7 @@
         if (!archivos.length || !S.sel) return;
         if (S.subiendo) { mostrarToast('Espera a que termine de subir.'); return; }
         if (typeof _leerImagenProducto !== 'function' || typeof _postAppsScript !== 'function' || !CONFIG.APPS_SCRIPT_URL) {
-            estado('No se pueden subir fotos desde aquí (falta admin-producto.js o APPS_SCRIPT_URL). Pega el link de imgbb.', true);
+            estado('No se pueden subir fotos desde aquí (falta app.js o APPS_SCRIPT_URL). Pega el link de imgbb.', true);
             return;
         }
         var user = auth.currentUser;
@@ -1220,7 +1220,7 @@
         if (!S.sel || S.procesando || S.subiendo) return;
         var k = clave(S.sel.r, S.sel.c), url = S.celdas[k];
         if (!url) { estado('Esta celda no tiene imagen.', true); return; }
-        if (typeof _postAppsScript !== 'function' || !CONFIG.APPS_SCRIPT_URL) { estado('Falta admin-producto.js o APPS_SCRIPT_URL.', true); return; }
+        if (typeof _postAppsScript !== 'function' || !CONFIG.APPS_SCRIPT_URL) { estado('Falta app.js o APPS_SCRIPT_URL.', true); return; }
         var user = auth.currentUser;
         if (!esCorreoAdmin(user)) return;
         S.procesando = true; S.subiendo = true;
