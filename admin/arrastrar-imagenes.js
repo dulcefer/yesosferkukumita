@@ -36,6 +36,8 @@
     function marcar(on) {
         var b = document.querySelector('#submenuAgregarProducto .sap-agregar-imagen');
         if (b) b.classList.toggle('sap-arrastrando', on);
+        var c = document.querySelector('#submenuAgregarProducto .sap-col-img');
+        if (c) c.classList.toggle('sap-arrastrando', on);
     }
     function alArrastrar(e) {
         if (!abierto() || !hayArchivos(e) || !dentro(e)) return;
@@ -43,7 +45,7 @@
         try { e.dataTransfer.dropEffect = 'copy'; } catch (x) { }
         marcar(true);
         clearTimeout(tMarca);
-        tMarca = setTimeout(function () { marcar(false); }, 160);   // se apaga solo cuando el archivo sale del formulario
+        tMarca = setTimeout(function () { marcar(false); }, 450);   // se apaga solo cuando el archivo sale del formulario
     }
     document.addEventListener('dragenter', alArrastrar, true);
     document.addEventListener('dragover', alArrastrar, true);

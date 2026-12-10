@@ -256,6 +256,38 @@ function parsearCSV(texto) {
     return lineas;
 }
 
+// ── Texto sobre la imagen: tamaño automático para que quede en UNA sola línea ──
+function _ajustarTextoCard(el) {
+    var cont = el.parentNode;
+    var ancho = cont ? cont.clientWidth : 0;
+    if (!ancho) return;
+    var clave = ancho + '|' + el.textContent;
+    if (el._ajuste === clave) return;
+    el._ajuste = clave;
+    var base = Math.max(12, Math.min(24, ancho * 0.075)), minimo = base * 0.7;
+    el.style.whiteSpace = '';
+    el.style.fontSize = base + 'px';
+    var sw = el.scrollWidth, cw = el.clientWidth;
+    if (sw > cw + 0.5) {
+        var tam = Math.max(minimo, Math.floor(base * (cw / sw) * 2) / 2);
+        el.style.fontSize = tam + 'px';
+        if (el.scrollWidth > el.clientWidth + 0.5) el.style.whiteSpace = 'normal';
+    }
+}
+var _pendAjusteTexto = new Set(), _frameAjusteTexto = 0;
+function _programarAjusteTexto(el) {
+    _pendAjusteTexto.add(el);
+    if (_frameAjusteTexto) return;
+    _frameAjusteTexto = requestAnimationFrame(function() {
+        _frameAjusteTexto = 0;
+        var lista = Array.from(_pendAjusteTexto); _pendAjusteTexto.clear();
+        lista.forEach(_ajustarTextoCard);
+    });
+}
+var _roTextoCard = (typeof ResizeObserver === 'function') ? new ResizeObserver(function(entradas) {
+    entradas.forEach(function(en) { var t = en.target.querySelector('.texto-sobre-imagen'); if (t && en.target.offsetParent !== null) _programarAjusteTexto(t); });
+}) : null;
+
 // ── Convierte filas CSV en objetos de producto ──
 // colImagen: índice (0-based) de la columna con la URL de imagen principal.
 // Por defecto 6 = columna G (Imagen Fer, hoja de Yesos). La hoja de Velas
@@ -443,7 +475,9 @@ function csvAProductosYesos(filas, hojaNum) {
             forma:        _formasDesdeCelda(get(12)),
             tipo:         tiposArray[0],
             tipos:        tiposArray,
-            subtags:      '',
+            subtags:      get(13) ? get(13).split(',').map(function(s){ return s.trim(); }).filter(Boolean).join('|') : '',
+            textoImagen:  limpiar(get(14)),
+            mostrarTextoImagen: get(15).trim().toLowerCase() !== 'no',
             eventos:      get(7)
                             ? get(7).split(',').map(function(s){ return s.trim().toLowerCase(); }).filter(Boolean).join(' ')
                             : '',
@@ -521,6 +555,8 @@ function renderizarCatalogoEnGrid(gridId, productos) {
         card.setAttribute('data-mas-vendido',     String(p.masVendido || 0));
         card.setAttribute('data-mas-vendido-imagenes', JSON.stringify(p.masVendidoImagenes || []));
         card.setAttribute('data-sub-imagenes', JSON.stringify(p.subImagenes || []));
+        card.setAttribute('data-texto-imagen',    p.textoImagen || '');
+        card.setAttribute('data-mostrar-texto-imagen', p.mostrarTextoImagen === false ? '0' : '1');
         card.setAttribute('data-existencia',   String(p.existencia || 0));
         card.setAttribute('data-red-youtube',     JSON.stringify(p.redYoutube   || []));
         card.setAttribute('data-red-facebook',    JSON.stringify(p.redFacebook  || []));
@@ -541,6 +577,16 @@ function renderizarCatalogoEnGrid(gridId, productos) {
         };
         imgContenedor.appendChild(img);
         card.appendChild(imgContenedor);
+
+        // ── Texto sobre la imagen (arriba al centro; aparte del nombre y de la foto) ──
+        // Si el administrador lo ocultó no se ve (solo el administrador lo ve atenuado para poder reactivarlo).
+        if (p.textoImagen) {
+            var txtImg = document.createElement('div');
+            txtImg.className = 'texto-sobre-imagen' + (p.mostrarTextoImagen === false ? ' texto-sobre-imagen-oculto' : '');
+            txtImg.textContent = p.textoImagen;
+            imgContenedor.appendChild(txtImg);
+            if (_roTextoCard) _roTextoCard.observe(imgContenedor);
+        }
 
         // ── Botón favorito (corazón) ──
         var btnLike = document.createElement('button');
@@ -3750,6 +3796,16 @@ function abrirEditorProducto(p) {
     poner('inputAnchoProducto', p.ancho);
     poner('inputVideoProducto', p.video);
     poner('inputExistenciaProducto', p.existencia || '');
+    poner('inputTextoImagenProducto', p.textoImagen || '');
+    var _bTxt = document.getElementById('btnMostrarTextoImagenProducto');
+    if (_bTxt && _bTxt.classList.contains('activo') === (p.mostrarTextoImagen === false)) alternarToggleProducto(_bTxt);
+    _subEtiquetasProducto = [];
+    String(p.subtags || '').split('|').forEach(function(t) {
+        t = _normalizarSubEtiqueta(t);
+        if (t && _subEtiquetasProducto.indexOf(t) === -1 && _subEtiquetasProducto.length < MAX_SUBETIQUETAS) _subEtiquetasProducto.push(t);
+    });
+    _renderSubEtiquetas();
+    _llenarSugerenciasSubEtiquetas();
 
     // Etiqueta principal (acepta también el singular, ej. "arreglo" → "arreglos")
     var tipos = (p.tipos || []).map(function(t) { return String(t).trim().toLowerCase(); });
@@ -3764,7 +3820,7 @@ function abrirEditorProducto(p) {
     // dispositivo aún no conoce), se crea el botón para que guardar no la borre.
     eventos.forEach(function(v) { if (v !== 'religioso' && !_buscarChipExtra('evento', v)) _asegurarChipExtra('evento', v, _nombreDesdeValor(v)); });
     String(p.forma || '').split('|').filter(Boolean).forEach(function(k) { if (!_buscarChipExtra('forma', k)) _asegurarChipExtra('forma', k, _nombreDesdeValor(k)); });
-    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip').forEach(function(b) {
+    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip, #chipsTemaPrincipal .sap-chip').forEach(function(b) {
         var v = b.getAttribute('data-valor');
         _marcarChipProducto(b, tipos.indexOf(v) !== -1 || tipos.indexOf(v.replace(/s$/, '')) !== -1 || (v === 'religioso' && eraReligiosoEvento));
     });
@@ -3773,7 +3829,7 @@ function abrirEditorProducto(p) {
     });
     // Etiquetas de forma (p.forma viene como claves separadas por |, ej. "animales|portavelas")
     var formasProd = String(p.forma || '').split('|').filter(Boolean);
-    document.querySelectorAll('#chipsEtiquetaForma .sap-chip').forEach(function(b) {
+    document.querySelectorAll('#chipsEtiquetaForma .sap-chip, #chipsTemaForma .sap-chip').forEach(function(b) {
         _marcarChipProducto(b, formasProd.indexOf(_formaCanonica(b.getAttribute('data-valor'))) !== -1);
     });
     _fijarToggleProducto('btnEnOfertaProducto', !!p.oferta);
@@ -4504,7 +4560,7 @@ function alternarEtiquetaPrincipal(btn) {
 
 function obtenerEtiquetasPrincipales() {
     var lista = [];
-    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip.activo').forEach(function(b) {
+    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip.activo, #chipsTemaPrincipal .sap-chip.activo').forEach(function(b) {
         lista.push(b.getAttribute('data-valor'));
     });
     return lista;
@@ -4532,7 +4588,7 @@ function alternarEtiquetaForma(btn) {
 
 function obtenerEtiquetasForma() {
     var lista = [];
-    document.querySelectorAll('#chipsEtiquetaForma .sap-chip.activo').forEach(function(b) {
+    document.querySelectorAll('#chipsEtiquetaForma .sap-chip.activo, #chipsTemaForma .sap-chip.activo').forEach(function(b) {
         lista.push(b.getAttribute('data-valor'));
     });
     return lista;
@@ -4778,13 +4834,118 @@ function _actualizarDuplicados() {
     if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();
 
-// ── Botones desplegables de etiquetas (Tipo / Ocasión): solo UNA zona abierta a la vez ──
+// ── Palabras clave (columna N) ──
+var _subEtiquetasProducto = [];          // palabras clave elegidas, en minúsculas y sin repetir
+var MAX_SUBETIQUETAS = 15;
+
+function _normalizarSubEtiqueta(t) {
+    return String(t || '').replace(/[|,]/g, ' ').replace(/\s+/g, ' ').trim().toLowerCase().substring(0, 30);
+}
+
+// Sugerencias: las palabras clave que ya usan los productos cargados en el catálogo
+function _llenarSugerenciasSubEtiquetas() {
+    var dl = document.getElementById('listaSubEtiquetas');
+    if (!dl) return;
+    var vistas = {}, lista = [];
+    document.querySelectorAll('[data-subtags]').forEach(function(el) {
+        (el.getAttribute('data-subtags') || '').split('|').forEach(function(t) {
+            t = _normalizarSubEtiqueta(t);
+            if (t && !vistas[t]) { vistas[t] = true; lista.push(t); }
+        });
+    });
+    lista.sort();
+    dl.innerHTML = '';
+    lista.forEach(function(t) { var o = document.createElement('option'); o.value = t; dl.appendChild(o); });
+}
+
+function _renderSubEtiquetas() {
+    var cont = document.getElementById('sapSubEtiquetasLista');
+    if (!cont) return;
+    cont.innerHTML = '';
+    _subEtiquetasProducto.forEach(function(t, i) {
+        var chip = document.createElement('span');
+        chip.className = 'sap-subtag';
+        var txt = document.createElement('span');
+        txt.textContent = t;
+        var x = document.createElement('button');
+        x.type = 'button';
+        x.setAttribute('aria-label', 'Quitar ' + t);
+        x.textContent = '✕';
+        x.addEventListener('click', function() {
+            _subEtiquetasProducto.splice(i, 1);
+            _renderSubEtiquetas();
+        });
+        chip.appendChild(txt); chip.appendChild(x);
+        cont.appendChild(chip);
+    });
+    if (typeof _contarAcordeonEtiquetas === 'function') _contarAcordeonEtiquetas();
+}
+
+// Agrega lo escrito en el campo. Acepta varias separadas por coma ("cirio, tazón").
+function agregarSubEtiquetaProducto() {
+    var input = document.getElementById('inputSubEtiqueta');
+    if (!input) return;
+    var llena = false;
+    String(input.value || '').split(',').forEach(function(crudo) {
+        var t = _normalizarSubEtiqueta(crudo);
+        if (!t || _subEtiquetasProducto.indexOf(t) !== -1) return;
+        if (_subEtiquetasProducto.length >= MAX_SUBETIQUETAS) { llena = true; return; }
+        _subEtiquetasProducto.push(t);
+    });
+    if (llena) mostrarToast('Máximo ' + MAX_SUBETIQUETAS + ' palabras clave por producto.');
+    input.value = '';
+    input._ultimoTexto = '';
+    _renderSubEtiquetas();
+}
+
+(function engancharCampoSubEtiqueta() {
+    function iniciar() {
+        var input = document.getElementById('inputSubEtiqueta');
+        if (!input) return;
+        input.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter') { e.preventDefault(); agregarSubEtiquetaProducto(); }
+        });
+        // Al elegir una sugerencia de la lista o escribir una coma, se agrega sola
+        input.addEventListener('input', function() {
+            var v = input.value;
+            if (v.indexOf(',') !== -1) { agregarSubEtiquetaProducto(); return; }
+            if (_subEtiquetasProducto.length < MAX_SUBETIQUETAS && v.trim() &&
+                Array.prototype.some.call(document.querySelectorAll('#listaSubEtiquetas option'), function(o) { return o.value === v; }) &&
+                (!input._ultimoTexto || v.length - input._ultimoTexto.length > 1)) {
+                agregarSubEtiquetaProducto();
+            }
+            input._ultimoTexto = v;
+        });
+        var sub = document.getElementById('submenuAgregarProducto');
+        if (sub && window.MutationObserver) {
+            new MutationObserver(function() { if (sub.classList.contains('abierto')) _llenarSugerenciasSubEtiquetas(); })
+                .observe(sub, { attributes: true, attributeFilter: ['class'] });
+        }
+    }
+    if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();
+
+// ── Texto sobre la imagen (columnas O y P de la hoja) ──
+// El campo arranca vacío; el botón «Mostrar texto en el catálogo» lo oculta o lo muestra sin borrar el texto.
+function _textoSobreImagenProducto() {
+    var el = document.getElementById('inputTextoImagenProducto');
+    return String((el && el.value) || '').replace(/[\r\n\t]+/g, ' ').trim();
+}
+function _restablecerTextoImagenProducto() {
+    var el = document.getElementById('inputTextoImagenProducto');
+    if (el) el.value = '';
+    var b = document.getElementById('btnMostrarTextoImagenProducto');
+    if (b && !b.classList.contains('activo')) alternarToggleProducto(b);
+}
+
+// ── Botones desplegables de etiquetas (Tipo / Tema / Ocasión): solo UNA zona abierta a la vez ──
 var _ACORDEON_ETIQUETAS = {
     tipo:   { btn: 'btnAcTipo',   panel: 'panelAcTipo',   chips: ['chipsEtiquetaPrincipal', 'chipsEtiquetaForma'] },
+    tema:   { btn: 'btnAcTema',   panel: 'panelAcTema',   chips: ['chipsTemaPrincipal', 'chipsTemaForma', 'sapSubEtiquetasLista'] },
     evento: { btn: 'btnAcEvento', panel: 'panelAcEvento', chips: ['chipsEtiquetaEvento'] }
 };
 
-// cual = 'tipo' | 'evento' abre esa zona y pliega la otra; null pliega todas
+// cual = 'tipo' | 'tema' | 'evento' abre esa zona y pliega las demás; null pliega todas
 function _mostrarAcordeonEtiquetas(cual) {
     Object.keys(_ACORDEON_ETIQUETAS).forEach(function(k) {
         var z = _ACORDEON_ETIQUETAS[k], b = document.getElementById(z.btn), p = document.getElementById(z.panel);
@@ -4803,8 +4964,11 @@ function alternarAcordeonEtiquetas(cual) {
 
 // Cuántas etiquetas hay marcadas en cada zona; el Tipo pide al menos una etiqueta principal
 function _contarAcordeonEtiquetas() {
+    var nTemaChips = document.querySelectorAll('#chipsTemaPrincipal .sap-chip.activo, #chipsTemaForma .sap-chip.activo').length;
+    var nTipoChips = document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip.activo, #chipsEtiquetaForma .sap-chip.activo').length;
     var n = {
-        tipo: obtenerEtiquetasPrincipales().length + obtenerEtiquetasForma().length,
+        tipo: nTipoChips,
+        tema: nTemaChips + _subEtiquetasProducto.length,
         evento: obtenerEtiquetasEvento().length
     };
     var faltaTipo = obtenerEtiquetasPrincipales().length === 0;
@@ -4849,10 +5013,13 @@ function validarFormularioProducto() {
 function limpiarFormularioProducto() {
     ['inputNombreProducto', 'inputPrecioOriginal', 'inputPrecioBazar',
      'inputDescripcionProducto', 'inputUrlImagenProducto', 'inputUrlImagenPoloProducto', 'inputImagenProducto',
-     'inputAltoProducto', 'inputAnchoProducto', 'inputExistenciaProducto', 'inputVideoProducto', 'inputFilaDestinoProducto'].forEach(function(id) {
+     'inputAltoProducto', 'inputAnchoProducto', 'inputExistenciaProducto', 'inputVideoProducto', 'inputFilaDestinoProducto', 'inputSubEtiqueta'].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) el.value = '';
     });
+    _restablecerTextoImagenProducto();
+    _subEtiquetasProducto = [];
+    _renderSubEtiquetas();
     _imagenProductoSeleccionada = null;
     _quitarImagenPrincipal = false;
     _limpiarUrlImagen();
@@ -4864,7 +5031,7 @@ function limpiarFormularioProducto() {
     _principalElegida = false;
     _estadoExtrasProducto('');
     _renderExtrasProducto();
-    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip, #chipsEtiquetaEvento .sap-chip, #chipsEtiquetaForma .sap-chip').forEach(function(b) {
+    document.querySelectorAll('#chipsEtiquetaPrincipal .sap-chip, #chipsEtiquetaEvento .sap-chip, #chipsEtiquetaForma .sap-chip, #chipsTemaPrincipal .sap-chip, #chipsTemaForma .sap-chip').forEach(function(b) {
         b.classList.remove('activo'); b.setAttribute('aria-pressed', 'false');
     });
     ['btnEnOfertaProducto', 'btnMasVendidoProducto'].forEach(function(id) {
@@ -5161,6 +5328,7 @@ function _fijarPublicarEnPolo(valor) {
 function alternarPublicarEnPolo() { _fijarPublicarEnPolo(!_publicarEnPolo); }
 
 async function guardarProductoAdmin() {
+    agregarSubEtiquetaProducto();   // si dejó una palabra clave escrita sin presionar «Agregar», no se pierde
     var user = auth.currentUser;
     if (!esCorreoAdmin(user)) {
         mostrarToast('No tienes permisos de administrador.');
@@ -5282,6 +5450,9 @@ async function guardarProductoAdmin() {
                 existencia: existencia,
                 enOferta: _toggleProductoActivo('btnEnOfertaProducto'),
                 masVendido: _toggleProductoActivo('btnMasVendidoProducto'),
+                textoImagen: _textoSobreImagenProducto(),
+                mostrarTextoImagen: _toggleProductoActivo('btnMostrarTextoImagenProducto'),
+                subEtiquetas: _subEtiquetasProducto.slice(),
                 imagenUrl: linkFerListo || urlImagen,
                 imagenBase64: linkFerListo ? '' : (_imagenProductoSeleccionada || ''),
                 quitarImagenPrincipal: editando && _quitarImagenPrincipal,

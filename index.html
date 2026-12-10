@@ -48,14 +48,14 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,600&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="style.css?v=15">
+    <link rel="stylesheet" href="style.css?v=16">
     <style>
         /* Sin la opción "Publicar también en Yesos Polo", el formulario oculta todo lo de Polo */
         #submenuAgregarProducto.sap-sin-polo .sap-solo-polo { display: none !important; }
         #submenuAgregarProducto.sap-sin-polo .sap-previas-img { grid-template-columns: 1fr; }
     </style>
     <link rel="stylesheet" href="admin/mesa-admin.css?v=1">
-    <link rel="stylesheet" href="admin/subida-masiva.css?v=3">
+    <link rel="stylesheet" href="admin/subida-masiva.css?v=4">
     <link rel="stylesheet" href="modulos/mesas.css?v=1">
     <link rel="stylesheet" href="admin/cubo-3d.css?v=1">
     <link rel="stylesheet" href="admin/config-pagina.css?v=2">
@@ -1814,6 +1814,12 @@
             <label class="panel-nombre-label" for="inputNombreProducto">Nombre *</label>
             <input id="inputNombreProducto" class="panel-nombre-input" type="text" maxlength="80" placeholder="Ej. Maceta de Flor" oninput="validarFormularioProducto()">
 
+            <!-- Texto sobre la imagen: va APARTE de la foto (columnas O y P de la hoja) y se puede mostrar u ocultar cuando quieras -->
+            <label class="panel-nombre-label" for="inputTextoImagenProducto">Texto sobre la imagen</label>
+            <input id="inputTextoImagenProducto" class="panel-nombre-input" type="text" maxlength="60" autocomplete="off" placeholder="Opcional, ej. ¡ Nuevo !">
+            <button type="button" class="sap-rect sap-toggle activo" id="btnMostrarTextoImagenProducto" aria-pressed="true" onclick="alternarToggleProducto(this)"><span>👁️ Mostrar texto en el catálogo</span><span class="sap-toggle-estado">Sí</span></button>
+            <p class="sap-nota">Va arriba al centro de la imagen en el catálogo (no es el nombre). Es independiente de la foto: puedes ocultarlo o mostrarlo cuando quieras.</p>
+
             <div class="sap-dos-col">
                 <div>
                     <label class="panel-nombre-label" for="inputPrecioOriginal">Precio original *</label>
@@ -2060,11 +2066,11 @@
     <!-- JavaScript externo -->
     <script src="config.js?v=12"></script>
     <script src="modulos/temas-busqueda.js?v=2"></script>
-    <script src="app.js?v=32"></script>
+    <script src="app.js?v=33"></script>
 <script src="modulos/etiquetas-barra.js?v=2"></script>
     <script src="admin/mesa-admin.js?v=1"></script>
     <script src="admin/subida-masiva.js?v=3"></script>
-    <script src="admin/arrastrar-imagenes.js?v=1"></script>
+    <script src="admin/arrastrar-imagenes.js?v=2"></script>
     <script src="modulos/mesas.js?v=1"></script>
     <script src="admin/cubo-3d.js?v=1"></script>
     <script src="admin/config-pagina.js?v=2"></script>
