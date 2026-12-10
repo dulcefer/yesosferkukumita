@@ -5600,36 +5600,84 @@ async function guardarProductoAdmin() {
     }
 }
 
+// ¿El Apps Script publicado ya tiene los reintentos seguros (claveUnica + agregarSoloPolo)? Se comprueba una vez leyendo su versión (link /exec).
+// Si NO lo tiene, nunca se manda «agregarSoloPolo» (un script viejo lo trataría como producto nuevo y duplicaría la fila de Fer).
+var _scriptReintentosOk = null;
+async function _scriptSoportaReintentos() {
+    if (_scriptReintentosOk !== null) return _scriptReintentosOk;
+    try {
+        var r = await fetch(APPS_SCRIPT_URL_PRODUCTOS, { method: 'GET' });
+        var t = await r.text();
+        _scriptReintentosOk = t.indexOf('cola-reintentos') !== -1;
+    } catch (e) { return false; }   // sin respuesta: no se guarda el resultado, se vuelve a comprobar la próxima vez
+    return _scriptReintentosOk;
+}
+function _nuevaClaveProducto() {
+    try { if (window.crypto && crypto.randomUUID) return crypto.randomUUID().replace(/[^A-Za-z0-9]/g, ''); } catch (e) { }
+    return 'k' + Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
+}
+
 // Publica UN producto que estaba en la cola del lote (lo llama admin/subida-masiva.js, de uno en uno).
-// Devuelve { fila, poloOk, poloFallo, aviso }; si falla, lanza un Error con el motivo.
+// Es REPETIBLE sin duplicar: d.estado recuerda qué ya quedó hecho (Fer guardado, fotos extra subidas, Polo guardado).
+//   · Si falló antes de guardar en Fer → lanza Error (Fer NO quedó guardado) y se puede volver a llamar.
+//   · Si Fer quedó guardado pero Polo falló → devuelve poloFallo:true; al volver a llamar solo se reintenta Polo (agregarSoloPolo).
+// Devuelve { fila, poloFallo, errorPolo, aviso }.
 async function _publicarProductoEncolado(d) {
     var user = auth.currentUser;
     if (!esCorreoAdmin(user)) throw new Error('No tienes permisos de administrador (¿se cerró la sesión?).');
+    var st = d.estado || (d.estado = { claveUnica: _nuevaClaveProducto() });
     var idToken = await user.getIdToken();
     var enviarAPolo = !!d.publicarPolo && (!!d.imagenPolo || !!d.linkPolo);
-    var extrasUrls = [];
-    if (d.extras && d.extras.length) {
-        extrasUrls = await _subirImagenesExtraProducto(idToken, null, enviarAPolo, d.extras, d.nombre);
-    }
-    var cuerpo = Object.assign({}, d.cuerpo, {
-        idToken: idToken,
-        imagenesExtra: extrasUrls,
-        polo: enviarAPolo ? { imagenBase64: d.linkPolo ? '' : d.imagenPolo, imagenUrl: d.linkPolo || '', imagenesExtra: (extrasUrls.polo || []).filter(Boolean) } : undefined,
-        nombreArchivo: d.nombreArchivo
-    });
-    var resultado = await _postAppsScript(cuerpo);
-    if (!resultado || !resultado.ok) throw new Error((resultado && resultado.error) || 'No se pudo guardar el producto.');
-    var avisoMesa = '';
-    try {
-        if (typeof window.mesaAgregarProductoNuevo === 'function') {
-            avisoMesa = await window.mesaAgregarProductoNuevo({
-                nombre: d.nombre, precioOriginal: d.precioOriginal,
-                etiquetas: d.etiquetasMesa, imagenUrl: resultado.url || d.cuerpo.imagenUrl || ''
-            }) || '';
+    var poloEnEstaVuelta = false;
+
+    if (!st.ferHecho) {
+        if (d.extras && d.extras.length && !st.extrasUrls) {
+            st.extrasUrls = await _subirImagenesExtraProducto(idToken, null, enviarAPolo, d.extras, d.nombre);
         }
-    } catch (eMesa) { console.warn('[mesa] producto', eMesa); }
-    var poloOk = !!(resultado.polo && resultado.polo.ok);
-    return { fila: resultado.fila, poloOk: poloOk, poloFallo: !!d.publicarPolo && !poloOk, aviso: avisoMesa };
+        var extrasUrls = st.extrasUrls || [];
+        var resultado = await _postAppsScript(Object.assign({}, d.cuerpo, {
+            idToken: idToken,
+            claveUnica: st.claveUnica,
+            imagenesExtra: extrasUrls,
+            polo: enviarAPolo ? { imagenBase64: d.linkPolo ? '' : d.imagenPolo, imagenUrl: d.linkPolo || '', imagenesExtra: (extrasUrls.polo || []).filter(Boolean) } : undefined,
+            nombreArchivo: d.nombreArchivo
+        }));
+        if (!resultado || !resultado.ok) throw new Error((resultado && resultado.error) || 'No se pudo guardar el producto en Fer.');
+        st.ferHecho = true; st.fila = resultado.fila; st.urlFer = resultado.url || '';
+        if (enviarAPolo) {
+            poloEnEstaVuelta = true;
+            st.poloOk = !!(resultado.polo && resultado.polo.ok);
+            st.errorPolo = st.poloOk ? '' : ((resultado.polo && resultado.polo.error) || 'Polo no respondió.');
+        }
+        try {
+            if (typeof window.mesaAgregarProductoNuevo === 'function') {
+                st.aviso = await window.mesaAgregarProductoNuevo({
+                    nombre: d.nombre, precioOriginal: d.precioOriginal,
+                    etiquetas: d.etiquetasMesa, imagenUrl: st.urlFer || d.cuerpo.imagenUrl || ''
+                }) || '';
+            }
+        } catch (eMesa) { console.warn('[mesa] producto', eMesa); }
+    }
+
+    // Fer ya está guardado y falta Polo: reintento SOLO de Polo (no vuelve a crear el producto en Fer)
+    if (enviarAPolo && !st.poloOk && !poloEnEstaVuelta) {
+        if (!(await _scriptSoportaReintentos())) {
+            st.errorPolo = 'Para reintentar solo Polo hay que pegar el nuevo codigo.gs de Fer en Apps Script y volver a implementarlo.';
+        } else {
+            var extrasP = st.extrasUrls || [];
+            var rp = await _postAppsScript(Object.assign({}, d.cuerpo, {
+                idToken: idToken,
+                accion: 'agregarSoloPolo',
+                claveUnica: st.claveUnica,
+                imagenBase64: '', imagenUrl: '',
+                polo: { imagenBase64: d.linkPolo ? '' : d.imagenPolo, imagenUrl: d.linkPolo || '', imagenesExtra: (extrasP.polo || []).filter(Boolean) },
+                nombreArchivo: d.nombreArchivo
+            }));
+            if (rp && rp.ok && rp.polo && rp.polo.ok) { st.poloOk = true; st.errorPolo = ''; }
+            else st.errorPolo = (rp && rp.polo && rp.polo.error) || (rp && rp.error) || 'Polo no respondió.';
+        }
+    }
+    return { fila: st.fila, poloFallo: enviarAPolo && !st.poloOk, errorPolo: st.errorPolo || '', aviso: st.aviso || '' };
 }
 
 // ─── CAMBIAR NOMBRE DE USUARIO ───
